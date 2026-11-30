@@ -66,6 +66,14 @@ local function evLocks(vehicle, vd)
 end
 AS_Steer.evLocks = evLocks
 
+-- [AS Articule DEBUT] (29/11) véhicule articulé (chargeuse, Oxbo, Ropa...) : blocages libres,
+-- jamais coupés ni refusés selon le braquage, aucun bridage physique, pas d'alerte
+local function isArticulated(vehicle)
+    return vehicle ~= nil and vehicle.spec_articulatedAxis ~= nil
+end
+AS_Steer.isArticulated = isArticulated
+-- [AS Articule FIN]
+
 local function cutEnabled()
     return AS_Steer.ENABLED and (AS_Diff == nil or AS_Diff.TURN_UNLOCK ~= false)
 end
@@ -82,6 +90,7 @@ end
 -- Part de l'angle à garder pour la physique, nil si rien à réduire.
 local function physScale(vehicle)
     if AS_Diff == nil or AS_Diff.isManual == nil or not AS_Diff.isManual(vehicle) then return nil end
+    if isArticulated(vehicle) then return nil end   -- [AS Articule]
     local vd = vehicle.vData
     local cut = AS_Steer.getCut(evLocks(vehicle, vd))
     if cut == nil then return nil end
@@ -118,7 +127,7 @@ end
 -- (braquage mesuré par rapport au braquage complet, 4x2).
 function AS_Steer.fitsLocks(vehicle, front, rear)
     local cut = AS_Steer.getCut(front, rear)
-    if cut == nil or not cutEnabled()
+    if cut == nil or not cutEnabled() or isArticulated(vehicle)   -- [AS Articule] isArticulated
        or type(vehicle.maxRotTime) ~= "number" or type(vehicle.minRotTime) ~= "number" then
         return true
     end

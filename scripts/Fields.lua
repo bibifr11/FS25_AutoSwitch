@@ -21,7 +21,7 @@ AS_Fields.MIN_SHARE     = 0.10    -- part du champ à travailler pour noter une 
 AS_Fields.GAP_DAYS      = 2       -- passages séparés de plus de 2 jours = nouveau passage
 AS_Fields.REFRESH_MS    = 2000    -- liste recalculée toutes les 2 s, fenêtre ouverte
 AS_Fields.ROWS          = 14
-AS_Fields.DEBUG         = false   -- true : logs [AS_Champs] dans log.txt
+AS_Fields.DEBUG         = false    -- true : logs [AS_Champs] dans log.txt (privé : false en public)
 
 AS_Fields.records = {}            -- [fieldId] = { sow = {date, fruit}, fert = {date, n}, herb = {date} }
 AS_Fields.acc = {}                -- cumuls en cours [fieldId .. kind] = { m2, day, done }
@@ -298,6 +298,7 @@ function AS_Fields:save()
     if self.groups ~= nil and self.groupsOwned ~= nil then
         setXMLString(xml, "fields.groups#owned", self.groupsOwned)
         setXMLBool(xml, "fields.groups#dirty", self.groupsDirty == true)
+        setXMLInt(xml, "fields.groups#method", AS_Fields.GROUP_METHOD)
         local chosen = {}
         for id in pairs(self.chosenMain) do chosen[#chosen + 1] = tostring(id) end
         if #chosen > 0 then setXMLString(xml, "fields.groups#main", table.concat(chosen, " ")) end
@@ -357,6 +358,8 @@ function AS_Fields:load()
         end
         self.groups, self.groupsOwned = groups, owned
         self.groupsDirty = getXMLBool(xml, "fields.groups#dirty") == true
+        -- (1.0.8.0) réunions faites avant la relecture des passages : refaites une fois
+        if (getXMLInt(xml, "fields.groups#method") or 1) < AS_Fields.GROUP_METHOD then self.groupsDirty = true end
         self.chosenMain = {}
         for id in (getXMLString(xml, "fields.groups#main") or ""):gmatch("%d+") do self.chosenMain[tonumber(id)] = true end
     end
@@ -483,6 +486,8 @@ end
 -- changent ou après un semis.
 -------------------------------------------------------------------------------
 AS_Fields.GRID             = 2      -- m : pas du suivi de bord
+AS_Fields.GROUP_METHOD     = 2      -- (1.0.8.0) version du calcul, gardée avec la partie
+AS_Fields.LINK_STEP        = 0.5    -- (1.0.8.0) m : passage entre deux cases voisines relu à ce pas
 AS_Fields.PROBES_PER_FRAME = 200
 AS_Fields.MAX_TRACE_STEPS  = 8000
 AS_Fields.groups = nil              -- [fieldId] = numéro du champ principal du groupe
@@ -561,11 +566,32 @@ local function stepTrace(tr, budget)
         end
         return v
     end
+    -- (1.0.8.0) une bande d'herbe ou un chemin plus étroit que la grille tombait entre deux
+    --   cases (champs 76 + 77 réunis à tort) : le passage entre deux cases voisines est relu
+    --   tous les LINK_STEP m, un seul point hors sol de champ coupe le passage
+    local function linked(i1, j1, i2, j2)
+        local a, b = i1 .. "," .. j1, i2 .. "," .. j2
+        local k = a < b and (a .. "|" .. b) or (b .. "|" .. a)
+        tr.links = tr.links or {}
+        local v = tr.links[k]
+        if v == nil then
+            v = true
+            local x1, z1 = tr.x0 + i1 * G, tr.z0 + j1 * G
+            local dx, dz = (i2 - i1) * G, (j2 - j1) * G
+            local n = math.max(1, math.ceil(math.sqrt(dx * dx + dz * dz) / AS_Fields.LINK_STEP))
+            for s = 1, n - 1 do
+                used = used + 1
+                if not isFieldGround(x1 + dx * s / n, z1 + dz * s / n) then v = false break end
+            end
+            tr.links[k] = v
+        end
+        return v
+    end
     while used < budget do
         if tr.phase == "walk" then
             if tr.steps == 0 and not isF(0, 0) then return true, used end
             local di, dj = DIRS[tr.d][1], DIRS[tr.d][2]
-            if isF(tr.i + di, tr.j + dj) and tr.steps < 2000 then
+            if isF(tr.i + di, tr.j + dj) and linked(tr.i, tr.j, tr.i + di, tr.j + dj) and tr.steps < 2000 then
                 tr.i, tr.j, tr.steps = tr.i + di, tr.j + dj, tr.steps + 1
             else
                 tr.pi, tr.pj = tr.i, tr.j
@@ -584,7 +610,7 @@ local function stepTrace(tr, budget)
             for n = 1, 8 do
                 local k = ((k0 - 1 + n) % 8) + 1
                 local ci, cj = tr.pi + N8[k][1], tr.pj + N8[k][2]
-                if isF(ci, cj) then
+                if isF(ci, cj) and linked(tr.pi, tr.pj, ci, cj) then
                     tr.bi, tr.bj = prevI, prevJ
                     tr.pi, tr.pj = ci, cj
                     found = true
@@ -602,6 +628,121 @@ local function stepTrace(tr, budget)
         end
     end
     return false, used
+end
+
+-- (1.0.8.0) d'abord le détecteur de champ du jeu (celui de l'ouvrier : FieldCourseField.generateAtPosition),
+--   étalé sur plusieurs images : il suit le vrai bord du sol, une bande d'herbe entre deux champs le coupe
+--   (champs 76 + 77 réunis à tort par la grille de 2 m). Quelques champs à la fois, une mise à jour chacun
+--   par image. Échec, pas de véhicule pour ses réglages ou contour sans le centre du champ : suivi de bord ci-dessous.
+AS_Fields.GAME_BUDGET      = 0.00025  -- part de temps donnée au détecteur à chaque mise à jour
+AS_Fields.GAME_MAX_UPDATES = 600      -- au-delà : suivi de bord
+AS_Fields.GAME_PARALLEL    = 4        -- détecteurs en même temps
+
+local function gameSettings()
+    if FieldCourseField == nil or FieldCourseField.generateAtPosition == nil or FieldCourseSettings == nil
+        or FieldCourseSettings.generate == nil then return nil end
+    local list = {}
+    if g_localPlayer ~= nil and g_localPlayer.getCurrentVehicle ~= nil then
+        local ok, v = pcall(g_localPlayer.getCurrentVehicle, g_localPlayer)
+        if ok and v ~= nil then list[1] = v end
+    end
+    local vs = g_currentMission ~= nil and g_currentMission.vehicleSystem ~= nil and g_currentMission.vehicleSystem.vehicles or nil
+    if type(vs) == "table" then
+        for _, v in pairs(vs) do
+            if #list >= 6 then break end
+            if v ~= list[1] and type(v) == "table" and v.getAIMarkers ~= nil then list[#list + 1] = v end
+        end
+    end
+    for _, v in ipairs(list) do
+        local ok, st = pcall(FieldCourseSettings.generate, v)
+        if ok and st ~= nil then return st end
+    end
+    return nil
+end
+
+local function lineToPts(line)
+    local out = {}
+    if type(line) ~= "table" then return out end
+    for i = 1, #line do
+        local p = line[i]
+        if type(p) == "table" then
+            local x, z = p[1] or p.x, p[2] or p.z
+            if x ~= nil and z ~= nil then out[#out + 1] = { x, z } end
+        end
+    end
+    return out
+end
+
+local function startGame(g, settings)
+    local o = g.o
+    local x, z = o.field.posX or 0, o.field.posZ or 0
+    local ok, cf = pcall(FieldCourseField.generateAtPosition, x, z, settings, function(courseField, success)
+        g.done, g.ok, g.result = true, success == true, courseField
+    end)
+    if not ok or cf == nil then
+        g.done, g.ok = true, false
+        log("champ %s : détecteur du jeu pas lancé (%s)", tostring(o.id), tostring(cf))
+        return
+    end
+    g.course, g.updates = cf, 0
+end
+
+-- une mise à jour ; renvoie le contour (ou false si refusé) quand le détecteur a fini, nil sinon
+local function stepGame(g, dt)
+    if not g.done then
+        g.updates = g.updates + 1
+        local ok, running = pcall(g.course.update, g.course, dt or 16, AS_Fields.GAME_BUDGET)
+        if not ok or (running == false and not g.done) then
+            g.done, g.ok = true, false
+        elseif g.updates >= AS_Fields.GAME_MAX_UPDATES then
+            g.done, g.ok = true, false
+            log("champ %s : détecteur du jeu sans réponse après %d mises à jour", tostring(g.o.id), g.updates)
+        end
+        if not g.done then return nil end
+    end
+    g.course = nil
+    local pts = {}
+    if g.ok and g.result ~= nil and g.result.fieldRootBoundary ~= nil then
+        pts = lineToPts(g.result.fieldRootBoundary.boundaryLine)
+    end
+    g.result = nil
+    local x, z = g.o.field.posX or 0, g.o.field.posZ or 0
+    if #pts < 3 or not pointInPolygon(x, z, pts) or polygonArea(pts) < fieldArea(g.o.field) * 0.5 then
+        log("champ %s : détecteur du jeu refusé (%s), suivi de bord", tostring(g.o.id), g.ok and "contour sans le centre ou trop petit" or "champ pas trouvé")
+        return false
+    end
+    log("champ %s : contour du détecteur du jeu (%d points, %.1f ha, %d mises à jour)", tostring(g.o.id), #pts,
+        polygonArea(pts) / 10000, g.updates or 0)
+    return pts
+end
+
+-- détecteurs du jeu : true quand tous ont fini (ou pas de détecteur)
+function AS_Fields:stepGameJob(job, dt)
+    if job.game == nil then
+        job.game = { settings = gameSettings(), next = 1, running = {} }
+        if job.game.settings == nil then
+            log("détecteur du jeu indisponible (aucun véhicule) : suivi de bord")
+            job.game.finished = true
+        end
+    end
+    local gm = job.game
+    if gm.finished then return true end
+    while #gm.running < self.GAME_PARALLEL and gm.next <= #job.list do
+        local g = { o = job.list[gm.next] }
+        gm.next = gm.next + 1
+        startGame(g, gm.settings)
+        gm.running[#gm.running + 1] = g
+    end
+    for i = #gm.running, 1, -1 do
+        local g = gm.running[i]
+        local pts = stepGame(g, dt)
+        if pts ~= nil then
+            if pts then job.contours[g.o.id] = pts end
+            table.remove(gm.running, i)
+        end
+    end
+    if #gm.running == 0 and gm.next > #job.list then gm.finished = true end
+    return gm.finished == true
 end
 
 function AS_Fields:startGroupJob(list)
@@ -658,35 +799,46 @@ function AS_Fields:update(dt)
         end
         return
     end
+    local okG, gameDone = pcall(self.stepGameJob, self, job, dt)
+    if not okG then
+        log("ERREUR détecteur du jeu : %s", tostring(gameDone))
+        job.game = { finished = true }
+    elseif not gameDone then
+        return
+    end
     local budget = self.PROBES_PER_FRAME
     while budget > 0 and self.job ~= nil do
         local o = job.list[job.index]
-        if o == nil then
+        if o ~= nil and job.contours[o.id] ~= nil then
+            -- contour déjà donné par le détecteur du jeu
+            job.trace, job.index = nil, job.index + 1
+        elseif o == nil then
             local ok, err = pcall(self.finishGroupJob, self)
             if not ok then log("ERREUR réunion : %s", tostring(err)); self.job = nil end
             return
-        end
-        if job.trace == nil then job.trace = newTrace(o, 1) end
-        local ok, done, used = pcall(stepTrace, job.trace, budget)
-        if not ok then
-            log("ERREUR contour champ %s : %s", tostring(o.id), tostring(done))
-            done, used = true, budget
-        end
-        used = used or budget
-        budget = budget - used
-        job.probes = job.probes + used
-        if done then
-            local tr = job.trace
-            local area = (tr.done and #tr.pts >= 3) and polygonArea(tr.pts) or 0
-            if area >= fieldArea(o.field) * 0.5 then
-                job.contours[o.id] = tr.pts
-                job.trace, job.index = nil, job.index + 1
-            elseif tr.d < 4 and tr.steps > 0 then
-                -- contour trop petit (îlot ou arbre dans le champ) : autre direction
-                job.trace = newTrace(o, tr.d + 1)
-            else
-                log("champ %s : contour introuvable", tostring(o.id))
-                job.trace, job.index = nil, job.index + 1
+        else
+            if job.trace == nil then job.trace = newTrace(o, 1) end
+            local ok, done, used = pcall(stepTrace, job.trace, budget)
+            if not ok then
+                log("ERREUR contour champ %s : %s", tostring(o.id), tostring(done))
+                done, used = true, budget
+            end
+            used = used or budget
+            budget = budget - used
+            job.probes = job.probes + used
+            if done then
+                local tr = job.trace
+                local area = (tr.done and #tr.pts >= 3) and polygonArea(tr.pts) or 0
+                if area >= fieldArea(o.field) * 0.5 then
+                    job.contours[o.id] = tr.pts
+                    job.trace, job.index = nil, job.index + 1
+                elseif tr.d < 4 and tr.steps > 0 then
+                    -- contour trop petit (îlot ou arbre dans le champ) : autre direction
+                    job.trace = newTrace(o, tr.d + 1)
+                else
+                    log("champ %s : contour introuvable", tostring(o.id))
+                    job.trace, job.index = nil, job.index + 1
+                end
             end
         end
     end

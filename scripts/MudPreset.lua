@@ -20,6 +20,10 @@ AS_MudPreset.done = false
 -- v2 (v1.17) : difficulté +20 % (enfoncement, frein de roue, charge moteur, profondeur d'ornière, perte d'adhérence)
 -- v3 (v1.18) : + Tractor Terrain Dynamics en difficulté "Difficile" (c'est TTD qui gère le patinage des tracteurs)
 AS_MudPreset.RECOMMENDED_VERSION = 4
+
+-- (v1.0.7.9) culture effacée sous les roues (fg_eraseFruitEnable) seulement à partir de 38 % d'humidité du sol
+--   (Mud System Physics : 12 % par défaut, réglage absent de son menu, valeur posée directement).
+AS_MudPreset.ERASE_FRUIT_MIN_WETNESS = 0.38
 AS_MudPreset.TTD_RECOMMENDED = "hard"   -- plus appliqué depuis le 11/11 (choix du joueur gardé)
 
 -- v4 (1.0.0.0) : tous les réglages de Mud System Physics (profils de sol compris), dans l'ordre :
@@ -359,6 +363,12 @@ function AS_MudPreset:apply()
         end
     end
     mpFinish(mss)
+    local fg = getMudClass("FieldGroundMudPhysics")
+    if fg ~= nil then
+        fg.eraseFruitMinWetness = AS_MudPreset.ERASE_FRUIT_MIN_WETNESS
+        vtpInfo(string.format("[AS_MudPreset] culture effacée sous les roues à partir de %d %% d'humidité",
+            math.floor(AS_MudPreset.ERASE_FRUIT_MIN_WETNESS * 100 + 0.5)))
+    end
     vtpInfo(string.format("[AS_MudPreset] paramètres conseillés appliqués à Mud System Physics (%d valeurs)", n))
     -- (11/11) la difficulté de Tractor Terrain Dynamics n'est plus forcée :
     --   le choix fait dans le menu de TTD est gardé

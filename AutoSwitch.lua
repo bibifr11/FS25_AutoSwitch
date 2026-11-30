@@ -8,6 +8,7 @@
 --   Tires         gonflage / dégonflage automatique (Variable Tire Pressure)
 --   Diff          différentiels, 4x4 / 4x2, déblocage en virage (Enhanced Vehicle)
 --   SteerLimit    braquage 4x4 limité, blocages coupés / refusés roues braquées
+--   ArticScrub    ripage des articulés qui tournent différentiels bloqués (effort, à-coups, usure)
 --   SlipAlert     alerte rouge de patinage
 --   SpeedHint     plage de vitesse conseillée + icône de patinage
 --   Ballast       bloc poids en bas à gauche : poids, répartition Av/Ar, masse avant conseillée
@@ -37,10 +38,16 @@
 --   Fields        fenêtre Champs (Ctrl droit + C ou icône) : culture, stade, semis, engrais, herbicide, récolte
 --   Overdraft     découvert : achat / location jusqu'à un plafond, agios chaque jour
 --   CoopPay       coopératives payées en fin de mois (ventes « À payer » dans le registre)
+-- [AS TasSol DEBUT]
+--   GroundHeaps   tas de culture au sol effacés au changement de mois (sauf betterave, silos couchés protégés)
+-- [AS TasSol FIN]
 --   FieldLease    location de champs : prendre / mettre en location, onglet « Location » du menu Échap
 --   Register      registre des pesées (AutoDrive Addon) et des ventes (Ctrl droit + R)
 --   OpeningHours  horaires d'ouverture du magasin et des points de vente
 --   HudDedup      affichages en double des autres mods masqués (Enhanced Vehicle...)
+-- [AS DEF DEBUT]
+--   DefGauge      jauge AdBlue (mod DEF) dans le compteur, affichage du mod DEF masqué
+-- [AS DEF FIN]
 --   NoOvertake    les voitures du trafic ne doublent plus les tracteurs
 --   TrafficSensor capteur des voitures du trafic réduit à 80 % (elles ne freinent plus en croisant un tracteur)
 --   Settings      menu Paramètres et sauvegarde des réglages (toujours en dernier)
@@ -90,6 +97,7 @@ local FILES = {
     "scripts/Tires.lua",
     "scripts/Diff.lua",
     "scripts/SteerLimit.lua",
+    "scripts/ArticScrub.lua",   -- [AS Ripage]
     "scripts/SlipAlert.lua",
     "scripts/SpeedHint.lua",
     "scripts/Ballast.lua",
@@ -121,10 +129,16 @@ local FILES = {
     "scripts/Fields.lua",
     "scripts/Overdraft.lua",
     "scripts/CoopPay.lua",
+    -- [AS TasSol DEBUT]
+    "scripts/GroundHeaps.lua",
+    -- [AS TasSol FIN]
     "scripts/FieldLease.lua",
     "scripts/Register.lua",
     "scripts/OpeningHours.lua",
     "scripts/HudDedup.lua",
+    -- [AS DEF DEBUT]
+    "scripts/DefGauge.lua",
+    -- [AS DEF FIN]
     "scripts/TrafficSensor.lua",
     "scripts/NoOvertake.lua",
     "scripts/ForageReach.lua",
@@ -147,7 +161,7 @@ local REQUIRED = {
     { anyOf = {
         { "FS25_Courseplay",         "8.1.0.3",  "Courseplay" },
     }, title = "Courseplay", optional = true, optionalKey = "vtpas_reqOptionalCp", optionalLog = "" },
-    { "FS25_EnhancedVehicle",         "1.1.7.1",  "Enhanced Vehicle", cuts = { "scripts/Diff.lua", "scripts/SteerLimit.lua", "scripts/HudDedup.lua" } },
+    { "FS25_EnhancedVehicle",         "1.1.7.1",  "Enhanced Vehicle", cuts = { "scripts/Diff.lua", "scripts/SteerLimit.lua", "scripts/HudDedup.lua", "scripts/ArticScrub.lua" } },   -- [AS Ripage] ArticScrub
     { "FS25_MudSystemPhysics",        "1.3.6.0",  "Mud System Physics", cuts = MSP_CUTS },
     -- (v1.0.7.8) DynamicDrive Pro plus requis : aucun module ne s'en sert (son crochet roues reste écarté par l'arbitre)
     -- (v1.0.7.8) Tractor Terrain Dynamics plus requis : pont MSP -> TTD chargé seulement s'il est là (plus bas)

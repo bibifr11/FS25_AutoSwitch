@@ -1124,6 +1124,9 @@ AS_Settings.LOG_LIST = {
     { "AS_Champs", "Champs", "Fields" },
     { "AS_Register", "Registre", "Register" },
     { "AS_CoopPay", "Coopératives", "Cooperatives" },
+    -- [AS TasSol DEBUT]
+    { "AS_GroundHeaps", "Tas au sol", "Ground heaps" },
+    -- [AS TasSol FIN]
     { "AS_Location", "Location de champs", "Field lease" },
     { "AS_Hours", "Horaires d'ouverture", "Opening hours" },
     { "AS_TrafficSensor", "Capteurs du trafic", "Traffic sensors" },

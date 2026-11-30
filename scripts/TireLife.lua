@@ -368,6 +368,8 @@ function AS_TireLife:wheelWear(vehicle, wheel, dtS, moved, vehSpeed)
             f = f * (1 + self.STEER_K * math.sin(math.min(steer, 1.2)) * self:steerSurface(wheel, wp, gt))
         end
     end
+    -- [AS Ripage] (1.0.8.7) articulé bloqué qui tourne : les pneus de l'essieu bloqué ripent (ArticScrub.lua)
+    if wheel.__asScrub ~= nil and AS_ArticScrub ~= nil then f = f * (1 + AS_ArticScrub.WEAR_MUL * wheel.__asScrub) end
     -- sol mouillé : l'eau limite l'abrasion
     f = f * (1 - 0.3 * (self.wet or 0))
     -- pneu crevé (Mud System) : rouler à plat détruit la gomme
