@@ -26,7 +26,7 @@ AS_ArticScrub.ENABLED      = true
 AS_ArticScrub.DEBUG        = false    -- (privé) lignes [AS_Ripage] dans log.txt ; false en public
 AS_ArticScrub.ARTIC_MIN    = 0.10    -- part du braquage maximal sous laquelle rien ne ripe
 AS_ArticScrub.MIN_KPH      = 1.0     -- en dessous : pas de ripage
-AS_ArticScrub.BRAKE_SHARE  = 0.12    -- articulation à fond, essieu bloqué : 12 % du frein du véhicule
+AS_ArticScrub.BRAKE_SHARE  = 0.30    -- articulation à fond, essieu bloqué : 30 % du frein du véhicule (1.0.9.0 : 12 % pas senti)
 AS_ArticScrub.JERK_MUL     = 1.5     -- à-coup : le freinage passe à x(1 + 1,5)
 AS_ArticScrub.JERK_FIELD   = 0.5     -- au champ : à-coups moitié moins forts
 AS_ArticScrub.JERK_MS      = { 250, 700, 1300 }   -- durée d'un à-coup, intervalle mini, maxi
@@ -37,7 +37,15 @@ AS_ArticScrub.installed = false
 AS_ArticScrub.timer = 0
 
 local function dlog(fmt, ...)
-    if AS_ArticScrub.DEBUG then print("[AS_Ripage] " .. string.format(fmt, ...)) end
+    -- (1.0.8.9) écrit sans le filtre des logs AutoSwitch (Common.lua), sinon rien n'apparaît dans log.txt
+    if AS_ArticScrub.DEBUG then (AS.rawPrint or print)("[AS_Ripage] " .. string.format(fmt, ...)) end
+end
+
+-- (1.0.9.1) vraie articulation seulement (même règle que SteerLimit)
+local function isArtic(vehicle)
+    if AS_Steer ~= nil and AS_Steer.isArticulated ~= nil then return AS_Steer.isArticulated(vehicle) end
+    local spec = vehicle.spec_articulatedAxis
+    return spec ~= nil and spec.componentJoint ~= nil
 end
 
 local function nameOf(vehicle)
@@ -120,7 +128,7 @@ function AS_ArticScrub:updateVehicle(vehicle, now)
     local is = vd ~= nil and vd.is or nil
     local locked = { is ~= nil and isLockedValue(is[1]) or false, is ~= nil and isLockedValue(is[2]) or false }
     -- sans 4x4, le seul blocage d'Enhanced Vehicle est celui du pont moteur (arrière), comme SteerLimit
-    if vehicle.spec_articulatedAxis == nil and AS.is4wd ~= nil and not AS.is4wd(vehicle) then
+    if not isArtic(vehicle) and AS.is4wd ~= nil and not AS.is4wd(vehicle) then
         locked = { false, locked[1] or locked[2] }
     end
     local kph = vehicle.getLastSpeed ~= nil and vehicle:getLastSpeed() or 0
@@ -165,14 +173,24 @@ function AS_ArticScrub:updateVehicle(vehicle, now)
             end
         end
     end
-    if not st.active then
+    -- (1.0.8.9 bis) toutes les 2 s pendant le ripage : rayon réel du virage (vitesse / rotation de la
+    --   machine) et bridage du braquage physique de SteerLimit (part de l'angle gardée, crochet posé)
+    if not st.active or now - st.logged > 2000 then
         st.active = true
-        if now - st.logged > 3000 then
-            st.logged = now
-            dlog("%s : ripage %.0f %% (articulation %.0f %%, %.1f km/h, blocage %s%s, frein %.1f)",
-                nameOf(vehicle), k * 100, frac * 100, kph,
-                locked[1] and "AV" or "", locked[2] and (locked[1] and "+AR" or "AR") or "", brakeForce)
+        st.logged = now
+        local radius = -1
+        if vehicle.rootNode ~= nil and getAngularVelocity ~= nil then
+            local ok, _, wy = pcall(getAngularVelocity, vehicle.rootNode)
+            if ok and type(wy) == "number" and math.abs(wy) > 0.001 then radius = (kph / 3.6) / math.abs(wy) end
         end
+        local scale = AS_Steer ~= nil and AS_Steer.phys ~= nil and AS_Steer.phys[vehicle] or nil
+        local hooked = AS_Steer ~= nil and AS_Steer.physOrig ~= nil
+        local calls = AS_Steer ~= nil and AS_Steer.scaledCalls or 0
+        if AS_Steer ~= nil then AS_Steer.scaledCalls = 0 end
+        dlog("%s : ripage %.0f %% (articulation %.0f %%, %.1f km/h, blocage %s%s, frein %.1f x %.2f) ; rayon réel %.1f m ; braquage physique gardé %s, crochet %s, %d appels réduits",
+            nameOf(vehicle), k * 100, frac * 100, kph,
+            locked[1] and "AV" or "", locked[2] and (locked[1] and "+AR" or "AR") or "", brakeForce,
+            self.BRAKE_SHARE * k * jerk, radius, scale ~= nil and string.format("%.0f %%", scale * 100) or "tout", tostring(hooked), calls)
     end
 end
 
@@ -191,7 +209,7 @@ function AS_ArticScrub:update(dt)
         self.installed = true
         if WheelPhysics ~= nil and WheelPhysics.updatePhysics ~= nil then
             WheelPhysics.updatePhysics = Utils.overwrittenFunction(WheelPhysics.updatePhysics, updatePhysics)
-            print("[AS_ArticScrub] ripage en virage différentiels bloqués actif (articulés, et tous en MANUEL)")
+            dlog("ripage en virage différentiels bloqués actif (articulés, et tous en MANUEL)")
         end
     end
     self.timer = self.timer + (dt or 0)
@@ -201,7 +219,7 @@ function AS_ArticScrub:update(dt)
     local vs = g_currentMission.vehicleSystem ~= nil and g_currentMission.vehicleSystem.vehicles or nil
     if type(vs) ~= "table" then return end
     for _, vehicle in pairs(vs) do
-        if type(vehicle) == "table" and vehicle.vData ~= nil and (vehicle.spec_articulatedAxis ~= nil
+        if type(vehicle) == "table" and vehicle.vData ~= nil and (isArtic(vehicle)
             or (AS_Diff ~= nil and AS_Diff.isManual ~= nil and AS_Diff.isManual(vehicle))) then
             local ok, err = pcall(self.updateVehicle, self, vehicle, now)
             if not ok then

@@ -377,7 +377,7 @@ function AS_Diff:update(dt)
                         st.turning = not AS_Steer.fitsLocks(vehicle, f, r)
                     else
                         local steer = getSteerDeg(vehicle)
-                        if vehicle.spec_articulatedAxis ~= nil then steer = 0 end   -- [AS Articule] blocages libres
+                        if AS_Steer ~= nil and AS_Steer.isArticulated ~= nil and AS_Steer.isArticulated(vehicle) then steer = 0 end   -- [AS Articule] blocages libres (1.0.9.1 : vraie articulation)
                         if not st.turning and steer >= self.TURN_ON_DEG then
                             st.turning = true
                         elseif st.turning and steer <= self.TURN_OFF_DEG then

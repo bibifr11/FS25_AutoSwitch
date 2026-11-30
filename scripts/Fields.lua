@@ -33,7 +33,8 @@ AS_Fields.overlays = {}
 AS_Fields.actionEventId = nil
 
 local function log(fmt, ...)
-    if AS_Fields.DEBUG then print("[AS_Champs] " .. string.format(fmt, ...)) end
+    -- (1.0.8.9) sans le filtre des logs AutoSwitch (Common.lua) quand DEBUG est allumé (version privée)
+    if AS_Fields.DEBUG then (AS.rawPrint or print)("[AS_Champs] " .. string.format(fmt, ...)) end
 end
 
 -------------------------------------------------------------------------------

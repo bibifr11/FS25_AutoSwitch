@@ -68,8 +68,11 @@ AS_Steer.evLocks = evLocks
 
 -- [AS Articule DEBUT] (29/11) véhicule articulé (chargeuse, Oxbo, Ropa...) : blocages libres,
 -- jamais coupés ni refusés selon le braquage, aucun bridage physique, pas d'alerte
+-- (1.0.9.1) la spécialisation existe aussi sur des tracteurs non articulés (Fendt 942, 728...) :
+--   seule une articulation réelle (joint de châssis) compte
 local function isArticulated(vehicle)
-    return vehicle ~= nil and vehicle.spec_articulatedAxis ~= nil
+    local spec = vehicle ~= nil and vehicle.spec_articulatedAxis or nil
+    return spec ~= nil and spec.componentJoint ~= nil
 end
 AS_Steer.isArticulated = isArticulated
 -- [AS Articule FIN]
@@ -110,6 +113,7 @@ local function updatePhysics(self, superFunc, ...)
         return superFunc(self, ...)
     end
     self.steeringAngle = sa * scale
+    AS_Steer.scaledCalls = (AS_Steer.scaledCalls or 0) + 1   -- [AS Ripage] (1.0.9.0) diagnostic : appels avec angle réduit
     local ok, err = pcall(superFunc, self, ...)
     self.steeringAngle = sa   -- angle affiché inchangé
     if not ok then error(err) end
