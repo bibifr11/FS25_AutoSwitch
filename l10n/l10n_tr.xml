@@ -146,12 +146,12 @@
         <text name="vtpas_adRoad_tip" text="AutoDrive'ın asfalt yolda zorunlu kıldığı hız. Limitsiz: traktörün maksimum hızı."/>
         <text name="vtpas_adNoLimit" text="Limitsiz"/>
         <text name="vtpas_tabTitle" text="AutoSwitch"/>
-        <text name="vtpas_reqTitle" text="Gerekli Modlar"/>
-        <text name="vtpas_reqTip" text="Minimum sürüm: %s"/>
+        <text name="vtpas_reqTitle" text="Önerilen Modlar (en iyi deneyim)"/>
+        <text name="vtpas_reqTip" text="En iyi deneyim için bu modu öneriyoruz (sürüm %s veya üstü). Olmadan ilgili özellikler kapalıdır."/>
         <text name="vtpas_reqOk" text="Tamam (%s)"/>
-        <text name="vtpas_reqAbsent" text="X  Eksik"/>
-        <text name="vtpas_reqInactive" text="X  Etkin değil"/>
-        <text name="vtpas_reqOld" text="X  Sürüm %s (Gereken: %s)"/>
+        <text name="vtpas_reqAbsent" text="Önerilir: yüklü değil"/>
+        <text name="vtpas_reqInactive" text="Önerilir: etkin değil"/>
+        <text name="vtpas_reqOld" text="Sürüm %s (Önerilen: %s)"/>
         <text name="vtpas_reqBlockedMod" text="X  AutoSwitch tarafından engellendi"/>
         <text name="vtpas_rvBlockedNotif" text="Real Physics - Tire Wear: devre dışı bırakıldı ve AutoSwitch tarafından engellendi (lastik aşınması AutoSwitch tarafından yönetilir)"/>
         <text name="vtpas_rmsBlockedNotif" text="Realistic Mechanical Systems: AutoSwitch tarafından engellendi (Arıza modu olarak Advanced Damage System kullanılmaktadır)"/>

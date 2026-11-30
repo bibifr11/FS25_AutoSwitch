@@ -1160,6 +1160,48 @@ function AS_Settings:addLogRows(layout, template, headerTemplate)
     end
 end
 
+-- (v1.0.9.2) réglages des modules coupés (mod conseillé absent ou pas activé) : masqués.
+--   La ligne reste créée (les autres fonctions la lisent), elle est seulement retirée de la page.
+AS_Settings.CUT_ROWS = {
+    slip = "AS_Diff", slipFront = "AS_Diff", slipRoad = "AS_Diff", diffDelay = "AS_Diff",
+    auto4wd = "AS_Diff", diffMode = "AS_Diff", autoOnHelper = "AS_Diff",
+    notifyDiff = "AS_Diff", durDiffs = "AS_Diff", hudDedup = "AS_HudDedup",
+    tireMode = "AS_Tires", tireDelay = "AS_Tires", notifyTires = "AS_Tires", durTires = "AS_Tires",
+    wetGrip = "AS_WetGrip", protectSeed = "AS_SeedProtect",
+}
+
+local function isCutModule(name)
+    local m = _G[name]
+    return type(m) ~= "table" or m.disabled == true
+end
+
+local function isOptionRow(el)
+    return findFirst(el, isRealMultiText) ~= nil
+end
+
+function AS_Settings:hideCutRows(layout)
+    if layout == nil or layout.elements == nil or layout.removeElement == nil then return end
+    for key, module in pairs(self.CUT_ROWS) do
+        local option = self.options[key]
+        if option ~= nil and isCutModule(module) then
+            local row = option
+            while row ~= nil and row.parent ~= layout do row = row.parent end
+            if row ~= nil then layout:removeElement(row) end
+        end
+    end
+    -- titre de section resté sans aucune ligne dessous : retiré aussi
+    local i = 1
+    while i <= #layout.elements do
+        local el = layout.elements[i]
+        local nextEl = layout.elements[i + 1]
+        if not isOptionRow(el) and (nextEl == nil or not isOptionRow(nextEl)) then
+            layout:removeElement(el)
+        else
+            i = i + 1
+        end
+    end
+end
+
 -- (v1.0.0.92) en bas de l'onglet : mods requis, coche verte ou croix rouge
 function AS_Settings:addRequiredMods(layout, template, headerTemplate)
     if AS_ModCheck == nil or type(AS_ModCheck.all) ~= "table" then return end
@@ -1175,7 +1217,8 @@ function AS_Settings:addRequiredMods(layout, template, headerTemplate)
         })
         if option ~= nil then
             local ok = m.status == nil
-            local r, g, b = 0.95, 0.25, 0.2
+            local r, g, b = 0.95, 0.65, 0.2   -- (1.0.9.2) conseillé absent : orange (plus rouge)
+            if m.status == "blocked" then r, g, b = 0.95, 0.25, 0.2 end
             if ok then r, g, b = 0.35, 0.85, 0.3 end
             if m.status == "optional" then r, g, b = 0.7, 0.7, 0.7 end  -- (v1.0.1.2) facultatif : gris
             local row = option.parent
@@ -1683,6 +1726,8 @@ function AS_Settings:buildUI(frame)
     })
 
     if layout ~= srcLayout then
+        local okHide, errHide = pcall(self.hideCutRows, self, layout)
+        if not okHide then sprint("ERREUR masquage : %s", tostring(errHide)) end
         self:addRequiredMods(layout, template, headerTemplate)
         local ok, err = pcall(self.addLogRows, self, layout, template, headerTemplate)
         if not ok then sprint("ERREUR logs : %s", tostring(err)) end

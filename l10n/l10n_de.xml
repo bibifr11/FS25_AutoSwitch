@@ -145,12 +145,12 @@
         <text name="vtpas_adRoad_tip" text="Geschwindigkeit für AutoDrive auf asphaltierten Straßen. Ohne Begrenzung: Höchstgeschwindigkeit des Traktors."/>
         <text name="vtpas_adNoLimit" text="Ohne Begrenzung"/>
         <text name="vtpas_tabTitle" text="AutoSwitch"/>
-        <text name="vtpas_reqTitle" text="Benötigte Mods"/>
-        <text name="vtpas_reqTip" text="Mindestversion: %s"/>
+        <text name="vtpas_reqTitle" text="Empfohlene Mods (bestes Erlebnis)"/>
+        <text name="vtpas_reqTip" text="Für das beste Spielerlebnis empfehlen wir diesen Mod (Version %s oder neuer). Ohne ihn sind die zugehörigen Funktionen aus."/>
         <text name="vtpas_reqOk" text="OK (%s)"/>
-        <text name="vtpas_reqAbsent" text="X  Fehlt"/>
-        <text name="vtpas_reqInactive" text="X  Nicht aktiviert"/>
-        <text name="vtpas_reqOld" text="X  Version %s (%s erforderlich)"/>
+        <text name="vtpas_reqAbsent" text="Empfohlen: nicht installiert"/>
+        <text name="vtpas_reqInactive" text="Empfohlen: nicht aktiviert"/>
+        <text name="vtpas_reqOld" text="Version %s (%s empfohlen)"/>
         <text name="vtpas_reqBlockedMod" text="X  Von AutoSwitch blockiert"/>
         <text name="vtpas_rvBlockedNotif" text="Real Physics - Reifenverschleiß: von AutoSwitch deaktiviert und blockiert (der Reifenverschleiß wird von AutoSwitch übernommen)"/>
         <text name="vtpas_rmsBlockedNotif" text="Realistic Mechanical Systems: von AutoSwitch blockiert (Advanced Damage System ist der Pannen-Mod)"/>

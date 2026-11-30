@@ -13,7 +13,7 @@ local getMudClass, getVehicles = AS.getMudClass, AS.getVehicles
 --   - très humide (> 30 %) ou pluie : dès 7 km/h, chance x1,5, un stade
 --     (1.0.0.48 : deux stades et chance doublée étaient trop durs) ;
 --   - au-delà de 30 km/h : coupée à ras, quel que soit le temps ;
---   - déjà au stade le plus bas : le passage suivant la coupe à ras.
+--   - déjà au stade le plus bas (herbe semée) : plus touchée (1.0.9.2).
 --   Un passage = un véhicule (attelage compris) sur un carré de 0,5 m : ses autres
 --   roues ne comptent pas tant qu'il n'est pas reparti depuis PASS_MS.
 --   Les autres cultures restent gérées par Mud System Physics. Aucun fichier de
@@ -101,12 +101,8 @@ function AS_GrassTrample:regressCell(x0, z0, x1, z1, x2, z2, stages)
     if growth ~= nil then growth:setIgnoreDensityChanges(true) end
     for _, g in ipairs(self.grassTypes) do
         g.modifier:setParallelogramWorldCoords(x0, z0, x1, z1, x2, z2, DensityCoordType.POINT_POINT_POINT)
-        -- stade le plus bas : coupée à ras (stade « coupé » du jeu), avant le recul
-        local cut = g.desc.cutState
-        if cut ~= nil and cut > g.maxState then
-            g.filter:setValueCompareParams(DensityValueCompareType.EQUAL, g.floor)
-            g.modifier:executeSet(cut, g.filter)
-        end
+        -- (1.0.9.2) stade le plus bas (herbe semée) : on n'y touche plus, avant elle
+        --   passait au stade « coupé » et des plaques « récoltée » apparaissaient
         -- dans l'ordre croissant, pour ne jamais reculer deux fois le même pixel
         for s = g.floor + 1, g.maxState do
             g.filter:setValueCompareParams(DensityValueCompareType.EQUAL, s)
@@ -247,6 +243,9 @@ function AS_GrassTrample:update(dt)
         end
     end
     if g_server == nil or g_currentMission == nil or g_terrainNode == nil then return end
+    -- (1.0.9.2) remplace le fauchage de Mud System Physics : rien sans lui
+    --   (mod installé mais pas activé : le module était chargé quand même)
+    if not self.mspHooked then return end
     if self.grassTypes == nil then
         local ok, err = pcall(self.loadGrassTypes, self)
         if not ok then

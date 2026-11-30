@@ -148,7 +148,9 @@ local FILES = {
     "scripts/Settings.lua",
 }
 
--- Versions minimales des mods requis (versions utilisées pour régler AutoSwitch).
+-- (1.0.9.2) Mods conseillés, tous facultatifs : sans eux AutoSwitch marche, seuls les
+--   modules qui en dépendent sont coupés (et leurs réglages masqués dans l'onglet).
+-- Versions minimales (versions utilisées pour régler AutoSwitch).
 -- cuts : modules non chargés si le mod manque (v1.0.0.87)
 local MSP_CUTS = { "scripts/SeedProtect.lua", "scripts/DirectResow.lua", "scripts/Duals.lua",
     "scripts/GrassTrample.lua", "scripts/MudPreset.lua", "scripts/MudWheelDrag.lua",
@@ -167,8 +169,7 @@ local REQUIRED = {
     -- (v1.0.7.8) Tractor Terrain Dynamics plus requis : pont MSP -> TTD chargé seulement s'il est là (plus bas)
     { "MoreRealistic",                "0.26.09.13", "MoreRealistic", cuts = MR_CUTS },
     { "moreRealisticXmlDatabank",     "1.0.0.1",  "MoreRealistic XML Databank", cuts = MR_CUTS },
-    { "FS25_RealisticHarvesting",     "1.6.0.0",  "Realistic Harvesting" },
-    { "FS25_MoistureSystem",          "2.0.0.8",  "Moisture System" },
+    -- (1.0.9.2) Realistic Harvesting et Moisture System retirés : aucun module ne s'en sert
     -- (v1.0.3.0) plus de mod d'usure des pneus dans la liste : l'usure est dans AutoSwitch
 }
 
@@ -254,6 +255,16 @@ end
 -- (les mods dont le nom vient après FS25_AutoSwitch sont chargés après lui).
 local function isModActive(modName)
     if g_modIsLoaded ~= nil and g_modIsLoaded[modName] == true then return true end
+    -- (1.0.9.2) mods cochés pour la partie, connus de l'écran de chargement avant que les
+    --   mods soient chargés : un mod installé mais pas activé coupe ses modules dès le départ
+    local ls = g_mpLoadingScreen ~= nil and g_mpLoadingScreen.missionDynamicInfo or nil
+    if ls ~= nil and type(ls.mods) == "table" and next(ls.mods) ~= nil then
+        for _, m in pairs(ls.mods) do
+            local n = type(m) == "table" and m.modName or m
+            if n == modName then return true end
+        end
+        return false
+    end
     local mi = g_currentMission ~= nil and g_currentMission.missionDynamicInfo or nil
     if mi ~= nil and type(mi.mods) == "table" and next(mi.mods) ~= nil then
         for _, m in pairs(mi.mods) do
@@ -324,11 +335,11 @@ end
 
 local function logBad(m)
     if m.status == "old" then
-        print(string.format("[AutoSwitch] ATTENTION : %s version %s trouvée, %s minimum requise : fonctions liées coupées", m.title, tostring(m.found), m.required))
+        print(string.format("[AutoSwitch] mod conseillé %s : version %s trouvée, %s conseillée, fonctions liées coupées", m.title, tostring(m.found), m.required))
     elseif m.status == "absent" then
-        print(string.format("[AutoSwitch] ATTENTION : %s introuvable (%s minimum requise) : fonctions liées coupées", m.title, m.required))
+        print(string.format("[AutoSwitch] mod conseillé %s pas installé (%s ou plus) : fonctions liées coupées", m.title, m.required))
     else
-        print(string.format("[AutoSwitch] ATTENTION : %s (%s) n'est pas activé dans cette partie", m.title, tostring(m.modName)))
+        print(string.format("[AutoSwitch] mod conseillé %s (%s) pas activé : fonctions liées coupées", m.title, tostring(m.modName)))
     end
 end
 
@@ -367,7 +378,7 @@ for _, file in ipairs(FILES) do
         local stub = { disabled = true, ENABLED = false }
         for k, v in pairs(STUB_FIELDS[global] or {}) do stub[k] = v end
         _G[global] = stub
-        if file ~= "scripts/ForageReach.lua" and file ~= "scripts/TtdBridge.lua" then print("[AutoSwitch] module coupé (mod requis manquant) : " .. file) end
+        if file ~= "scripts/ForageReach.lua" and file ~= "scripts/TtdBridge.lua" then print("[AutoSwitch] module coupé (mod conseillé absent) : " .. file) end
     else
         local path = Utils.getFilename(file, modDir)
         if fileExists(path) then

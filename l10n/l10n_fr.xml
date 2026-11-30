@@ -145,12 +145,12 @@
         <text name="vtpas_adRoad_tip" text="Vitesse imposée à AutoDrive sur la route goudronnée. Sans limite : vitesse maximale du tracteur."/>
         <text name="vtpas_adNoLimit" text="Sans limite"/>
         <text name="vtpas_tabTitle" text="AutoSwitch"/>
-        <text name="vtpas_reqTitle" text="Mods requis"/>
-        <text name="vtpas_reqTip" text="Version minimale : %s"/>
+        <text name="vtpas_reqTitle" text="Mods conseillés (meilleure expérience)"/>
+        <text name="vtpas_reqTip" text="Pour une meilleure expérience, nous vous conseillons ce mod (version %s ou plus). Sans lui, les fonctions liées sont coupées."/>
         <text name="vtpas_reqOk" text="OK (%s)"/>
-        <text name="vtpas_reqAbsent" text="X  Absent"/>
-        <text name="vtpas_reqInactive" text="X  Pas activé"/>
-        <text name="vtpas_reqOld" text="X  Version %s (%s requise)"/>
+        <text name="vtpas_reqAbsent" text="Conseillé : pas installé"/>
+        <text name="vtpas_reqInactive" text="Conseillé : pas activé"/>
+        <text name="vtpas_reqOld" text="Version %s (%s conseillée)"/>
         <text name="vtpas_reqBlockedMod" text="X  Bloqué par AutoSwitch"/>
         <text name="vtpas_rvBlockedNotif" text="Real Physics - Tire Wear : désactivé et bloqué par AutoSwitch (l'usure des pneus est gérée par AutoSwitch)"/>
         <text name="vtpas_rmsBlockedNotif" text="Realistic Mechanical Systems : bloqué par AutoSwitch (Advanced Damage System est le mod de pannes)"/>

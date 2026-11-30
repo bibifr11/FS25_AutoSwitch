@@ -145,12 +145,12 @@
         <text name="vtpas_adRoad_tip" text="Speed imposed on AutoDrive on paved roads. No limit: the tractor's maximum speed."/>
         <text name="vtpas_adNoLimit" text="No limit"/>
         <text name="vtpas_tabTitle" text="AutoSwitch"/>
-        <text name="vtpas_reqTitle" text="Required mods"/>
-        <text name="vtpas_reqTip" text="Minimum version: %s"/>
+        <text name="vtpas_reqTitle" text="Recommended mods (best experience)"/>
+        <text name="vtpas_reqTip" text="For the best experience we recommend this mod (version %s or newer). Without it, related features are turned off."/>
         <text name="vtpas_reqOk" text="OK (%s)"/>
-        <text name="vtpas_reqAbsent" text="X  Missing"/>
-        <text name="vtpas_reqInactive" text="X  Not enabled"/>
-        <text name="vtpas_reqOld" text="X  Version %s (%s required)"/>
+        <text name="vtpas_reqAbsent" text="Recommended: not installed"/>
+        <text name="vtpas_reqInactive" text="Recommended: not enabled"/>
+        <text name="vtpas_reqOld" text="Version %s (%s recommended)"/>
         <text name="vtpas_reqBlockedMod" text="X  Blocked by AutoSwitch"/>
         <text name="vtpas_rvBlockedNotif" text="Real Physics - Tire Wear: disabled and blocked by AutoSwitch (tire wear is handled by AutoSwitch)"/>
         <text name="vtpas_rmsBlockedNotif" text="Realistic Mechanical Systems: blocked by AutoSwitch (Advanced Damage System is the breakdown mod)"/>

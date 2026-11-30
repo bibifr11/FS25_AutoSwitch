@@ -23,7 +23,7 @@ local isLockedValue, shClamp, isVehicleInField = AS.isLockedValue, AS.shClamp, A
 -------------------------------------------------------------------------------
 AS_ArticScrub = {}
 AS_ArticScrub.ENABLED      = true
-AS_ArticScrub.DEBUG        = false    -- (privé) lignes [AS_Ripage] dans log.txt ; false en public
+AS_ArticScrub.DEBUG        = false   -- (privé) lignes [AS_Ripage] dans log.txt ; false en public
 AS_ArticScrub.ARTIC_MIN    = 0.10    -- part du braquage maximal sous laquelle rien ne ripe
 AS_ArticScrub.MIN_KPH      = 1.0     -- en dessous : pas de ripage
 AS_ArticScrub.BRAKE_SHARE  = 0.30    -- articulation à fond, essieu bloqué : 30 % du frein du véhicule (1.0.9.0 : 12 % pas senti)
