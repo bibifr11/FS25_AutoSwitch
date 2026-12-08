@@ -1,6 +1,6 @@
 -- =============================================================================
 -- FS25_AutoSwitch  -  AutoSwitch.lua  (fichier général, v2.2)
--- Auteur : Fabien
+-- Auteur : bibifr
 --
 -- Charge chaque partie du mod, dans l'ordre :
 --   Common        fonctions communes (textes, champ, patinage, notifications...)

@@ -24,7 +24,7 @@
 -------------------------------------------------------------------------------
 AS_GroundHeaps = {}
 AS_GroundHeaps.ENABLED   = true
-AS_GroundHeaps.MODE      = "all"   -- "all" (choix de Fabien 29/11) ou "previous"
+AS_GroundHeaps.MODE      = "all"   -- "all" ou "previous"
 AS_GroundHeaps.FILE_NAME = "AutoSwitch_heaps.xml"
 AS_GroundHeaps.ROOT      = 128     -- m : taille des blocs de départ
 AS_GroundHeaps.CELL      = 8       -- m : taille d'une case retenue
