@@ -58,7 +58,7 @@ end
 -------------------------------------------------------------------------------
 function AS_GrassTrample:hookMsp()
     if self.mspHooked then return end
-    local ok, fg = pcall(getMudClass, "FieldGroundMudPhysics")
+    local ok, fg = ASCall(getMudClass, "FieldGroundMudPhysics")
     if not ok or fg == nil or type(fg.lowerGrassArea) ~= "function" then return end
     fg.lowerGrassArea = function(...)
         if AS_GrassTrample.ENABLED then return end
@@ -125,14 +125,14 @@ end
 function AS_GrassTrample:getWetLevel(vehicle)
     local wet = 0
     if AS_TtdBridge ~= nil and AS_TtdBridge.getMspWetness ~= nil then
-        local ok, w = pcall(AS_TtdBridge.getMspWetness, vehicle)
+        local ok, w = ASCall(AS_TtdBridge.getMspWetness, vehicle)
         if ok and type(w) == "number" then wet = w end
     end
     local rain = 0
     local env = g_currentMission ~= nil and g_currentMission.environment or nil
     local weather = env ~= nil and env.weather or nil
     if weather ~= nil and weather.getRainFallScale ~= nil then
-        local ok, r = pcall(weather.getRainFallScale, weather)
+        local ok, r = ASCall(weather.getRainFallScale, weather)
         if ok and type(r) == "number" then rain = r end
     end
     if wet > self.VERY_WET or rain > self.RAIN then return 2, wet end
@@ -247,7 +247,7 @@ function AS_GrassTrample:update(dt)
     --   (mod installé mais pas activé : le module était chargé quand même)
     if not self.mspHooked then return end
     if self.grassTypes == nil then
-        local ok, err = pcall(self.loadGrassTypes, self)
+        local ok, err = ASCall(self.loadGrassTypes, self)
         if not ok then
             print("[AS_Grass] ERREUR : " .. tostring(err))
             self.grassTypes = {}
@@ -257,7 +257,7 @@ function AS_GrassTrample:update(dt)
 
     local now = g_time or 0
     for _, vehicle in pairs(getVehicles()) do
-        local ok, err = pcall(self.processVehicle, self, vehicle, now)
+        local ok, err = ASCall(self.processVehicle, self, vehicle, now)
         if not ok and not self.errShown then
             self.errShown = true
             print("[AS_Grass] ERREUR : " .. tostring(err))

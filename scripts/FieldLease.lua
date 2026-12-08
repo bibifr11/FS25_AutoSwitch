@@ -42,14 +42,14 @@ local function fieldBorder(field)
     b = false
     local nodes = nil
     if type(field.getPolygonPoints) == "function" then
-        local ok, r = pcall(field.getPolygonPoints, field)
+        local ok, r = ASCall(field.getPolygonPoints, field)
         if ok then nodes = r end
     end
     nodes = nodes or field.polygonPoints
     if type(nodes) == "table" and #nodes >= 3 then
         b = {}
         for _, n in ipairs(nodes) do
-            local ok, x, _, z = pcall(getWorldTranslation, n)
+            local ok, x, _, z = ASCall(getWorldTranslation, n)
             if ok and x ~= nil then b[#b + 1] = { x, z } end
         end
         if #b < 3 then b = false end
@@ -95,7 +95,7 @@ end
 
 local function money(v)
     if g_i18n ~= nil and g_i18n.formatMoney ~= nil then
-        local ok, s = pcall(g_i18n.formatMoney, g_i18n, v, 0, true, true)
+        local ok, s = ASCall(g_i18n.formatMoney, g_i18n, v, 0, true, true)
         if ok then return s end
     end
     return tostring(math.floor(v + 0.5))
@@ -121,7 +121,7 @@ end
 
 local function getMoneyType()
     if AS_FieldLease.moneyType == nil and MoneyType ~= nil and MoneyType.register ~= nil then
-        local ok, mt = pcall(MoneyType.register, STAT_NAME, "finance_" .. STAT_NAME)
+        local ok, mt = ASCall(MoneyType.register, STAT_NAME, "finance_" .. STAT_NAME)
         if ok and mt ~= nil then AS_FieldLease.moneyType = mt end
     end
     return AS_FieldLease.moneyType or (MoneyType ~= nil and MoneyType.OTHER) or nil
@@ -141,7 +141,7 @@ end
 
 local function localFarmId()
     if g_currentMission ~= nil and g_currentMission.getFarmId ~= nil then
-        local ok, id = pcall(g_currentMission.getFarmId, g_currentMission)
+        local ok, id = ASCall(g_currentMission.getFarmId, g_currentMission)
         if ok and id ~= nil then return id end
     end
     return 1
@@ -166,17 +166,17 @@ end
 
 local function getOwner(farmlandId)
     if g_farmlandManager == nil or g_farmlandManager.getFarmlandOwner == nil then return nil end
-    local ok, o = pcall(g_farmlandManager.getFarmlandOwner, g_farmlandManager, farmlandId)
+    local ok, o = ASCall(g_farmlandManager.getFarmlandOwner, g_farmlandManager, farmlandId)
     if ok then return o end
     return nil
 end
 
 local function setOwner(farmlandId, farmId)
     if g_farmlandManager == nil then return end
-    local ok, err = pcall(g_farmlandManager.setLandOwnership, g_farmlandManager, farmlandId, farmId)
+    local ok, err = ASCall(g_farmlandManager.setLandOwnership, g_farmlandManager, farmlandId, farmId)
     if not ok then log("ERREUR propriétaire parcelle %d : %s", farmlandId, tostring(err)) end
     if g_messageCenter ~= nil and MessageType ~= nil and MessageType.FARM_PROPERTY_CHANGED ~= nil then
-        pcall(g_messageCenter.publish, g_messageCenter, MessageType.FARM_PROPERTY_CHANGED, farmId)
+        ASCall(g_messageCenter.publish, g_messageCenter, MessageType.FARM_PROPERTY_CHANGED, farmId)
     end
 end
 
@@ -185,7 +185,7 @@ end
 -------------------------------------------------------------------------------
 local function fieldNumber(field)
     if field.getId ~= nil then
-        local ok, id = pcall(field.getId, field)
+        local ok, id = ASCall(field.getId, field)
         if ok and type(id) == "number" then return id end
     end
     return field.fieldId
@@ -202,7 +202,7 @@ function AS_FieldLease:getParcels()
     local list = {}
     if fm ~= nil then
         if fm.getFields ~= nil then
-            local ok, l = pcall(fm.getFields, fm)
+            local ok, l = ASCall(fm.getFields, fm)
             if ok and type(l) == "table" then list = l end
         elseif type(fm.fields) == "table" then
             list = fm.fields
@@ -271,7 +271,7 @@ function AS_FieldLease:hasGrowingCrop(farmlandId)
     if probe == nil then probe = FieldState.new() end
     for _, field in ipairs(p.fields) do
         local x, z = field.posX, field.posZ
-        if x ~= nil and z ~= nil and pcall(probe.update, probe, x, z) then
+        if x ~= nil and z ~= nil and ASCall(probe.update, probe, x, z) then
             local fruit, growth = probe.fruitTypeIndex, probe.growthState or 0
             if probe.isValid and fruit ~= nil and fruit > 0 and growth > 0 then
                 local desc = g_fruitTypeManager ~= nil and g_fruitTypeManager:getFruitTypeByIndex(fruit) or nil
@@ -363,7 +363,7 @@ end
 local function missionRunning(farmlandId)
     local fl = g_farmlandManager ~= nil and g_farmlandManager:getFarmlandById(farmlandId) or nil
     if fl == nil or g_missionManager == nil or g_missionManager.getIsMissionRunningOnFarmland == nil then return false end
-    local ok, r = pcall(g_missionManager.getIsMissionRunningOnFarmland, g_missionManager, fl)
+    local ok, r = ASCall(g_missionManager.getIsMissionRunningOnFarmland, g_missionManager, fl)
     return ok and r == true
 end
 
@@ -391,7 +391,7 @@ function AS_FieldLease:buildRows(list, farmId)
                 row = { id = id, kind = c.dir, c = c, rent = c.rent }
             elseif ryf ~= nil and ryf.farmId == farmId then
                 local m = self:ryfManager()
-                local ok, r = pcall(m.getMonthlyIncome, m, id)
+                local ok, r = ASCall(m.getMonthlyIncome, m, id)
                 row = { id = id, kind = "ryf", rent = ok and r or 0, done = ryf.duration or 0 }
             end
         else
@@ -701,7 +701,7 @@ end
 if FSCareerMissionInfo ~= nil and FSCareerMissionInfo.saveToXMLFile ~= nil then
     FSCareerMissionInfo.saveToXMLFile = Utils.appendedFunction(FSCareerMissionInfo.saveToXMLFile, function()
         if not isServer() then return end
-        local ok, err = pcall(AS_FieldLease.save, AS_FieldLease)
+        local ok, err = ASCall(AS_FieldLease.save, AS_FieldLease)
         if not ok then log("ERREUR sauvegarde : %s", tostring(err)) end
     end)
 end
@@ -744,7 +744,7 @@ function AS_FieldLeaseActionEvent:run(connection)
         connection:sendEvent(AS_FieldLeaseSyncEvent.new(AS_FieldLease.contracts, {}))
         return
     end
-    local ok, err = pcall(AS_FieldLease.doAction, AS_FieldLease, self.action, self.farmlandId, self.farmId, self.arg)
+    local ok, err = ASCall(AS_FieldLease.doAction, AS_FieldLease, self.action, self.farmlandId, self.farmId, self.arg)
     if not ok then log("ERREUR demande client : %s", tostring(err)) end
     AS_FieldLease:broadcast()
 end
@@ -824,7 +824,7 @@ function AS_FieldLeaseSyncEvent:run(connection)
         if getOwner(o[1]) ~= o[2] then setOwner(o[1], o[2]) end
     end
     if AS_LeaseFrame ~= nil and AS_LeaseFrame.instance ~= nil then
-        pcall(AS_LeaseFrame.instance.updateContent, AS_LeaseFrame.instance)
+        ASCall(AS_LeaseFrame.instance.updateContent, AS_LeaseFrame.instance)
     end
 end
 
@@ -835,7 +835,7 @@ function AS_FieldLease:broadcast()
     local changes = self.ownerChanges
     self.ownerChanges = {}
     if AS_LeaseFrame ~= nil and AS_LeaseFrame.instance ~= nil then
-        pcall(AS_LeaseFrame.instance.updateContent, AS_LeaseFrame.instance)
+        ASCall(AS_LeaseFrame.instance.updateContent, AS_LeaseFrame.instance)
     end
     if not isMultiplayer() or g_server == nil then return end
     g_server:broadcastEvent(AS_FieldLeaseSyncEvent.new(self.contracts, changes), false)
@@ -857,7 +857,7 @@ end
 
 -- RentYourField refuse les parcelles d'un autre mod de location (il cherche g_fieldLeasingManager)
 local function exposeToRyf()
-    local ok, G0 = pcall(getfenv, 0)
+    local ok, G0 = ASCall(getfenv, 0)
     if not ok or type(G0) ~= "table" or G0.g_fieldLeasingManager ~= nil then return end
     G0.g_fieldLeasingManager = {
         getLeaseAgreement = function(_, farmlandId)
@@ -871,13 +871,13 @@ end
 -------------------------------------------------------------------------------
 function AS_FieldLease:loadMap()
     getMoneyType()
-    pcall(exposeToRyf)
+    ASCall(exposeToRyf)
     if isServer() then
-        local ok, err = pcall(self.load, self)
+        local ok, err = ASCall(self.load, self)
         if not ok then log("ERREUR chargement : %s", tostring(err)) end
     end
     if AS_LeaseFrame ~= nil then
-        local ok, err = pcall(AS_LeaseFrame.setup)
+        local ok, err = ASCall(AS_LeaseFrame.setup)
         if not ok then log("ERREUR onglet : %s", tostring(err)) end
     end
 end
@@ -896,7 +896,7 @@ function AS_FieldLease:update(dt)
     if m == nil then return end
     if not self.started then
         self.started = true
-        local ok, err = pcall(self.importRyf, self)
+        local ok, err = ASCall(self.importRyf, self)
         if not ok then log("ERREUR reprise RentYourField : %s", tostring(err)) end
         if self.lastMonth == nil or self.lastMonth > m then self.lastMonth = m end
     end
@@ -905,7 +905,7 @@ function AS_FieldLease:update(dt)
     while self.lastMonth < m and steps < 24 do
         self.lastMonth = self.lastMonth + 1
         steps = steps + 1
-        local ok, err = pcall(self.processMonth, self, self.lastMonth)
+        local ok, err = ASCall(self.processMonth, self, self.lastMonth)
         if not ok then log("ERREUR changement de mois : %s", tostring(err)) end
     end
     if self.lastMonth < m then self.lastMonth = m end
@@ -919,11 +919,11 @@ function AS_FieldLease:deleteMap()
     -- image de la mini-carte : refaite à la prochaine partie
     local fr = AS_LeaseFrame ~= nil and AS_LeaseFrame.frame or nil
     if fr ~= nil and fr.mapInfo ~= nil then
-        if fr.mapInfo.ov ~= nil and delete ~= nil then pcall(delete, fr.mapInfo.ov) end
+        if fr.mapInfo.ov ~= nil and delete ~= nil then ASCall(delete, fr.mapInfo.ov) end
         fr.mapInfo = nil
     end
     if fr ~= nil and fr.houseOv then
-        if delete ~= nil then pcall(delete, fr.houseOv) end
+        if delete ~= nil then ASCall(delete, fr.houseOv) end
         fr.houseOv = nil
         if fr.headerIcon ~= nil and fr.headerIcon.setVisible ~= nil then fr.headerIcon:setVisible(true) end
     end
@@ -1164,7 +1164,7 @@ local function canManage()
     if g_currentMission == nil then return false end
     if g_currentMission:getIsServer() or g_currentMission.isMasterUser == true then return true end
     if Farm ~= nil and Farm.PERMISSION ~= nil and g_currentMission.getHasPlayerPermission ~= nil then
-        local ok, r = pcall(g_currentMission.getHasPlayerPermission, g_currentMission, Farm.PERMISSION.MANAGE_RIGHTS)
+        local ok, r = ASCall(g_currentMission.getHasPlayerPermission, g_currentMission, Farm.PERMISSION.MANAGE_RIGHTS)
         return ok and r == true
     end
     return false
@@ -1292,7 +1292,7 @@ function AS_LeaseFrame:getMapImage()
     local im = nil
     if hud ~= nil then
         if hud.getIngameMap ~= nil then
-            local ok, r = pcall(hud.getIngameMap, hud)
+            local ok, r = ASCall(hud.getIngameMap, hud)
             if ok then im = r end
         end
         im = im or hud.ingameMap
@@ -1308,7 +1308,7 @@ function AS_LeaseFrame:getMapImage()
     info.ex = (im ~= nil and im.mapExtensionOffsetX) or 0.25
     info.ez = (im ~= nil and im.mapExtensionOffsetZ) or 0.25
     if file ~= nil and createImageOverlay ~= nil then
-        local ok, ov = pcall(createImageOverlay, file)
+        local ok, ov = ASCall(createImageOverlay, file)
         if ok and ov ~= nil and ov ~= 0 then info.ov = ov end
     end
     self.mapInfo = info
@@ -1482,7 +1482,7 @@ function AS_LeaseFrame:pickOnMap(posX, posY)
     if best == nil then return true end
     self.selList, self.selIndex = best.n, best.i
     local list = self:lists()[best.n]
-    if list ~= nil and list.setSelectedItem ~= nil then pcall(list.setSelectedItem, list, 1, best.i, true) end
+    if list ~= nil and list.setSelectedItem ~= nil then ASCall(list.setSelectedItem, list, 1, best.i, true) end
     self.selList, self.selIndex = best.n, best.i
     self:updateDetails()
     self:updateButtons()
@@ -1535,7 +1535,7 @@ function AS_LeaseFrame:mouseEvent(posX, posY, isDown, isUp, button, eventUsed)
         eventUsed = AS_LeaseFrame:superClass().mouseEvent(self, posX, posY, isDown, isUp, button, eventUsed)
     end
     if not eventUsed or self.drag ~= nil then
-        local ok, used = pcall(self.mapMouse, self, posX, posY, isDown, isUp, button)
+        local ok, used = ASCall(self.mapMouse, self, posX, posY, isDown, isUp, button)
         if ok and used then eventUsed = true end
     end
     return eventUsed
@@ -1547,7 +1547,7 @@ function AS_LeaseFrame:drawHeaderIcon()
     if el == nil or el.absPosition == nil or el.absSize == nil or createImageOverlay == nil then return end
     if self.houseOv == nil then
         self.houseOv = false
-        local ok, ov = pcall(createImageOverlay, Utils.getFilename("hud/as_lease_icon.dds", MOD_DIR))
+        local ok, ov = ASCall(createImageOverlay, Utils.getFilename("hud/as_lease_icon.dds", MOD_DIR))
         if ok and ov ~= nil and ov ~= 0 then self.houseOv = ov end
         if self.houseOv and el.setVisible ~= nil then el:setVisible(false) end
     end
@@ -1558,8 +1558,8 @@ end
 
 function AS_LeaseFrame:draw()
     AS_LeaseFrame:superClass().draw(self)
-    pcall(self.drawHeaderIcon, self)
-    local ok, err = pcall(self.drawMiniMap, self)
+    ASCall(self.drawHeaderIcon, self)
+    local ok, err = ASCall(self.drawMiniMap, self)
     if not ok and not self.mapErr then
         self.mapErr = true
         log("ERREUR mini-carte : %s", tostring(err))

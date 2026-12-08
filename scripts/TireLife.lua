@@ -86,7 +86,7 @@ end
 local function isTrack(wheel)
     local wp = wheel.physics
     if wp ~= nil and WheelsUtil ~= nil and WheelsUtil.getTireTypeName ~= nil and wp.tireType ~= nil then
-        local ok, name = pcall(WheelsUtil.getTireTypeName, wp.tireType)
+        local ok, name = ASCall(WheelsUtil.getTireTypeName, wp.tireType)
         if ok and type(name) == "string" and string.lower(name) == "crawler" then return true end
     end
     -- Mud System marque les roues des chenilles (spec_crawlers)
@@ -172,10 +172,10 @@ function AS_TireLife:getState(vehicle)
         end
     end
     self.vehicles[vehicle] = st
-    pcall(self.applyVisualAll, self, vehicle)
+    ASCall(self.applyVisualAll, self, vehicle)
     -- rayon d'un pneu déjà usé (partie chargée), après l'aspect (forme gérée ou non)
     for _, wheel in ipairs(wheels) do
-        if (wheel.__asWear or 0) > 0 then pcall(self.updateRadius, self, wheel) end
+        if (wheel.__asWear or 0) > 0 then ASCall(self.updateRadius, self, wheel) end
     end
     return st
 end
@@ -191,8 +191,8 @@ function AS_TireLife:checkConfig(vehicle, st)
     applyWears(wheels, st.sets[cfg])
     st.alerted = {}
     for _, wheel in ipairs(wheels) do wheel.__asTireShapes, wheel.__asVisual, wheel.__asShaveW = nil, nil, nil end
-    pcall(self.applyVisualAll, self, vehicle)
-    for _, wheel in ipairs(wheels) do pcall(self.updateRadius, self, wheel) end
+    ASCall(self.applyVisualAll, self, vehicle)
+    for _, wheel in ipairs(wheels) do ASCall(self.updateRadius, self, wheel) end
     sprint("%s : jeu de roues %d, usure reprise", tostring(vehicle:getName()), cfg)
 end
 
@@ -203,7 +203,7 @@ local function groundTypeOf(wp)
     if WheelsUtil == nil or WheelsUtil.getGroundType == nil then return nil end
     local isField = wp.densityType ~= nil and FieldGroundType ~= nil and wp.densityType ~= FieldGroundType.NONE
     local isRoad = WheelContactType ~= nil and wp.contact ~= WheelContactType.GROUND
-    local ok, gt = pcall(WheelsUtil.getGroundType, isField, isRoad, wp.groundDepth or 0)
+    local ok, gt = ASCall(WheelsUtil.getGroundType, isField, isRoad, wp.groundDepth or 0)
     if ok then return gt end
     return nil
 end
@@ -269,7 +269,7 @@ end
 local function pressure01(vehicle, wp)
     local tps = modGlobal("FS25_MudSystemPhysics", "TirePressureSystem")
     if type(tps) == "table" and tps.enabled == true and type(tps.getWheelPressure01) == "function" then
-        local ok, p = pcall(tps.getWheelPressure01, tps, wp)
+        local ok, p = ASCall(tps.getWheelPressure01, tps, wp)
         if ok and type(p) == "number" then return shClamp(p, 0, 1) end
     end
     local root = vehicle.rootVehicle or vehicle
@@ -286,7 +286,7 @@ end
 local function loadFactor(wheel)
     local wp = wheel.physics
     if wp == nil or wp.getTireLoad == nil then return 1 end
-    local ok, load = pcall(wp.getTireLoad, wp)
+    local ok, load = ASCall(wp.getTireLoad, wp)
     if not ok or type(load) ~= "number" or load <= 0.01 then return 1 end
     local d, w = wheelDims(wheel)
     local nominal = math.max(0.2, AS_TireLife.LOAD_PER_M2 * w * d)
@@ -299,11 +299,11 @@ function AS_TireLife:readWeather()
     local w = env ~= nil and env.weather or nil
     if w ~= nil then
         if w.getGroundWetness ~= nil then
-            local ok, v = pcall(w.getGroundWetness, w)
+            local ok, v = ASCall(w.getGroundWetness, w)
             if ok and type(v) == "number" then wet = v end
         end
         if w.getCurrentTemperature ~= nil then
-            local ok, v = pcall(w.getCurrentTemperature, w)
+            local ok, v = ASCall(w.getCurrentTemperature, w)
             if ok and type(v) == "number" then temp = v end
         end
     end
@@ -321,12 +321,12 @@ function AS_TireLife:wheelWear(vehicle, wheel, dtS, moved, vehSpeed)
 
     -- distance roulée et glissée
     local rolled, slid = moved, 0
-    local ok, axleSpeed = pcall(getWheelShapeAxleSpeed, node, wp.wheelShape)
+    local ok, axleSpeed = ASCall(getWheelShapeAxleSpeed, node, wp.wheelShape)
     if ok and type(axleSpeed) == "number" then
         local wheelSpeed = math.abs(axleSpeed) * radius
         local ground = vehSpeed
         if AS.wheelGroundSpeed ~= nil then
-            local okg, g = pcall(AS.wheelGroundSpeed, wheel, vehSpeed)
+            local okg, g = ASCall(AS.wheelGroundSpeed, wheel, vehSpeed)
             if okg and type(g) == "number" then ground = g end
         end
         rolled = math.max(moved, wheelSpeed * dtS)
@@ -420,7 +420,7 @@ function AS_TireLife:installOwnFriction()
         if math.abs(mul - 1) <= 0.001 then return superFunc(wp) end
         local old = wp.frictionScale
         wp.frictionScale = (old or 1) * mul
-        local ok, err = pcall(superFunc, wp)
+        local ok, err = ASCall(superFunc, wp)
         wp.frictionScale = old
         if not ok then error(err) end
     end)
@@ -446,7 +446,7 @@ function AS_TireLife:updateRadius(wheel)
     if type(cur) == "number" and math.abs(cur - target) < 0.002 then return end
     wp.__rvOrigRadius = r0
     wp.__rvDesiredRadius = target
-    pcall(comb.apply, wp, 0.001)
+    ASCall(comb.apply, wp, 0.001)
 end
 
 -- TTD (Tractor Terrain Dynamics) lit l'usure dans les champs de Use Your Tyres :
@@ -487,7 +487,7 @@ function AS_TireLife:clearRadius(wheel)
     if wp == nil or wp.__rvDesiredRadius == nil then return end
     wp.__rvDesiredRadius, wp.__rvOrigRadius = nil, nil
     local comb = modGlobal("FS25_MudSystemPhysics", "__MudRadiusCombiner")
-    if type(comb) == "table" and type(comb.apply) == "function" then pcall(comb.apply, wp, 0.001) end
+    if type(comb) == "table" and type(comb.apply) == "function" then ASCall(comb.apply, wp, 0.001) end
 end
 
 -------------------------------------------------------------------------------
@@ -518,7 +518,7 @@ function AS_TireLife:lugDepth(wheel)
     local d = self.LUG_DEPTH
     local wp = wheel ~= nil and wheel.physics or nil
     if wp ~= nil and wp.tireType ~= nil and WheelsUtil ~= nil and WheelsUtil.getTireTypeName ~= nil then
-        local ok, name = pcall(WheelsUtil.getTireTypeName, wp.tireType)
+        local ok, name = ASCall(WheelsUtil.getTireTypeName, wp.tireType)
         if ok and type(name) == "string" and d[string.lower(name)] ~= nil then return d[string.lower(name)] end
     end
     return d.default
@@ -564,7 +564,7 @@ function AS_TireLife:getHolderMaterials()
     self.holderFailed = true
     if g_i3DManager == nil or getMaterial == nil then return nil end
     local path = Utils.getFilename(self.HOLDER_I3D, AS_MOD_DIR)
-    local ok, node, req = pcall(g_i3DManager.loadSharedI3DFile, g_i3DManager, path, false, false)
+    local ok, node, req = ASCall(g_i3DManager.loadSharedI3DFile, g_i3DManager, path, false, false)
     if not ok or node == nil or node == 0 then
         sprint("ERREUR matériaux des pneus usés introuvables : %s", tostring(path))
         return nil
@@ -572,7 +572,7 @@ function AS_TireLife:getHolderMaterials()
     self.holderNode, self.holderReq = node, req
     local function matOf(i)
         if getNumOfChildren(node) <= i then return nil end
-        local okM, m = pcall(getMaterial, getChildAt(node, i), 0)
+        local okM, m = ASCall(getMaterial, getChildAt(node, i), 0)
         if okM and m ~= nil and m ~= 0 then return m end
         return nil
     end
@@ -607,7 +607,7 @@ local function readRecipe(m, mud)
     r.custom = {}
     local maps = mud and { "trackArray" } or { "detailDiffuse", "detailNormal", "detailSpecular", "trackArray" }
     for _, cm in ipairs(maps) do
-        local okC, cf = pcall(getMaterialCustomMapFilename, m, cm)
+        local okC, cf = ASCall(getMaterialCustomMapFilename, m, cm)
         if okC and okFile(cf) then r.custom[cm] = cf end
     end
     local c = r.custom
@@ -620,7 +620,7 @@ end
 local function isOurMaterial(m)
     if m == nil or m == 0 or entityExists == nil or not entityExists(m) then return false end
     if getMaterialCustomShaderFilename == nil then return true end
-    local ok, f = pcall(getMaterialCustomShaderFilename, m)
+    local ok, f = ASCall(getMaterialCustomShaderFilename, m)
     return ok and type(f) == "string" and f:find("asTire", 1, true) ~= nil
 end
 
@@ -741,7 +741,7 @@ function AS_TireLife:applyShave(wheel, w)
         if s.kind ~= nil and not s.failed then
             local kind = (not s.mud and w >= self.SMOOTH_FROM) and "smooth" or "worn"
             if s.kind ~= kind or (s.mat ~= nil and not isOurMaterial(getMaterial(n, 0))) then
-                local ok, mat = pcall(self.getWornMaterial, self, s.recipe, s.mud, kind == "smooth")
+                local ok, mat = ASCall(self.getWornMaterial, self, s.recipe, s.mud, kind == "smooth")
                 if ok and mat ~= nil then
                     swapMaterial(n, mat, s.mud and MUD_PARAMS or TIRE_PARAMS)
                     s.kind, s.mat = kind, mat
@@ -788,7 +788,7 @@ end
 function AS_TireLife:applyVisual(vehicle, wheel)
     if setShaderParameter == nil then return end
     if isTrack(wheel) then
-        local ok, err = pcall(self.applyTracks, self, vehicle)
+        local ok, err = ASCall(self.applyTracks, self, vehicle)
         if not ok and not self.loggedTrack then
             self.loggedTrack = true
             sprint("ERREUR chenilles : %s", tostring(err))
@@ -799,19 +799,19 @@ function AS_TireLife:applyVisual(vehicle, wheel)
     local w = (self.active and self.ENABLED) and (wheel.__asWear or 0) or 0
     local base = 0
     if vehicle.getWearTotalAmount ~= nil then
-        local ok, v = pcall(vehicle.getWearTotalAmount, vehicle)
+        local ok, v = ASCall(vehicle.getWearTotalAmount, vehicle)
         if ok and type(v) == "number" then base = v end
     end
     local x = scratchOf(base, w)
     if wheel.__asVisual == nil or math.abs(wheel.__asVisual - x) >= 0.01 then
         wheel.__asVisual = x
         for _, s in ipairs(shapes) do
-            if not s.mud then pcall(setShaderParameter, s.node, SHADER_WEAR, x, nil, nil, nil, false) end
+            if not s.mud then ASCall(setShaderParameter, s.node, SHADER_WEAR, x, nil, nil, nil, false) end
         end
     end
     if wheel.__asShaveW ~= nil and math.abs(wheel.__asShaveW - w) < 0.005 then return end
     wheel.__asShaveW = w
-    local ok, err = pcall(self.applyShave, self, wheel, w)
+    local ok, err = ASCall(self.applyShave, self, wheel, w)
     if not ok and not self.loggedShave then
         self.loggedShave = true
         sprint("ERREUR crampons : %s", tostring(err))
@@ -859,9 +859,9 @@ BELT_MUD_PARAMS[#BELT_MUD_PARAMS + 1] = "crawlerRealLength"
 local function isRubberBelt(n)
     -- seulement les formes : getMaterial sur un groupe écrit une erreur au journal (Jaguar Terra Trac)
     if getHasClassId ~= nil and ClassIds ~= nil and not getHasClassId(n, ClassIds.SHAPE) then return false end
-    local ok, m = pcall(getMaterial, n, 0)
+    local ok, m = ASCall(getMaterial, n, 0)
     if not ok or m == nil or m == 0 then return false end
-    local okV, v = pcall(getMaterialCustomShaderVariation, m)
+    local okV, v = ASCall(getMaterialCustomShaderVariation, m)
     return okV and type(v) == "string" and v:find("motionPathRubber", 1, true) ~= nil
 end
 
@@ -917,7 +917,7 @@ function AS_TireLife:prepareBelt(s)
         local wn = wheel.repr or wheel.driveNode
         local r = wp ~= nil and (wp.radiusOriginal or wp.radius) or nil
         if wn ~= nil and wn ~= 0 and type(r) == "number" then
-            local ok, _, y = pcall(localToLocal, wn, n, 0, 0, 0)
+            local ok, _, y = ASCall(localToLocal, wn, n, 0, 0, 0)
             if ok and type(y) == "number" then
                 y = y - r / s.scale
                 if ground == nil or y < ground then ground = y end
@@ -926,7 +926,7 @@ function AS_TireLife:prepareBelt(s)
     end
     for _, rp in pairs(type(s.crawler.rotatingParts) == "table" and s.crawler.rotatingParts or {}) do
         if type(rp) == "table" and rp.node ~= nil and type(rp.radius) == "number" then
-            local ok, _, y = pcall(localToLocal, rp.node, n, 0, 0, 0)
+            local ok, _, y = ASCall(localToLocal, rp.node, n, 0, 0, 0)
             if ok and type(y) == "number" then
                 y = y - rp.radius / s.scale
                 if inner == nil or y < inner then inner = y end
@@ -980,7 +980,7 @@ function AS_TireLife:applyTracks(vehicle)
             end
             if s.ground ~= nil and not s.failed then
                 if s.mat == nil or s.kind ~= kind or not isOurMaterial(getMaterial(s.node, 0)) then
-                    local ok, mat = pcall(self.getWornMaterial, self, s.recipe, s.mud, kind == "smooth")
+                    local ok, mat = ASCall(self.getWornMaterial, self, s.recipe, s.mud, kind == "smooth")
                     if ok and mat ~= nil then
                         swapMaterial(s.node, mat, s.mud and BELT_MUD_PARAMS or BELT_PARAMS)
                         s.mat, s.kind = mat, kind
@@ -1022,7 +1022,7 @@ if Wearable ~= nil and Wearable.setNodeWearAmount ~= nil then
         local st = AS_TireLife.active and AS_TireLife.vehicles[vehicle] or nil
         if st ~= nil and type(nodeData) == "table" and type(nodeData.nodes) == "table"
             and (force or nodeData.wearAmountSent == nodeData.wearAmount) then
-            pcall(AS_TireLife.reapplyScratches, AS_TireLife, vehicle, nodeData)
+            ASCall(AS_TireLife.reapplyScratches, AS_TireLife, vehicle, nodeData)
         end
         return r
     end)
@@ -1055,7 +1055,7 @@ end
 -------------------------------------------------------------------------------
 local function isPlayerFarm(vehicle)
     if g_currentMission == nil or vehicle.getOwnerFarmId == nil then return false end
-    local ok, farmId = pcall(vehicle.getOwnerFarmId, vehicle)
+    local ok, farmId = ASCall(vehicle.getOwnerFarmId, vehicle)
     local mine = g_currentMission.getFarmId ~= nil and g_currentMission:getFarmId() or nil
     return ok and farmId ~= nil and farmId == mine
 end
@@ -1072,7 +1072,7 @@ function AS_TireLife:checkAlerts(vehicle, st, wheels)
                 local msg = string.format(text(key, fallback), tostring(vehicle:getName()), math.floor(maxW * 100))
                 local nt = FSBaseMission ~= nil and (k == #self.ALERTS and FSBaseMission.INGAME_NOTIFICATION_CRITICAL
                     or FSBaseMission.INGAME_NOTIFICATION_INFO) or nil
-                pcall(showTimedNotification, "alert", nt, msg)
+                ASCall(showTimedNotification, "alert", nt, msg)
             end
             sprint("%s : usure %d %%", tostring(vehicle:getName()), math.floor(maxW * 100))
         end
@@ -1083,8 +1083,8 @@ function AS_TireLife:updateVehicle(vehicle, dtS)
     local st = self:getState(vehicle)
     if st == nil then return end
     self:checkConfig(vehicle, st)
-    if st.tracksWaiting then pcall(self.applyTracks, self, vehicle) end
-    pcall(self.syncTtd, self, vehicle, getWheels(vehicle))
+    if st.tracksWaiting then ASCall(self.applyTracks, self, vehicle) end
+    ASCall(self.syncTtd, self, vehicle, getWheels(vehicle))
     local moved = st.dist
     st.dist = 0
     if not vehicle.isAddedToPhysics then return end
@@ -1096,7 +1096,7 @@ function AS_TireLife:updateVehicle(vehicle, dtS)
         for _, wheel in ipairs(wheels) do
             local wp = wheel.physics
             if wp ~= nil and wp.wheelShape ~= nil and wp.wheelShape ~= 0 then
-                local ok, s = pcall(getWheelShapeAxleSpeed, wheel.node or wp.node, wp.wheelShape)
+                local ok, s = ASCall(getWheelShapeAxleSpeed, wheel.node or wp.node, wp.wheelShape)
                 if ok and type(s) == "number" and math.abs(s) * (wp.radius or 0.5) > 0.5 then spinning = true break end
             end
         end
@@ -1104,7 +1104,7 @@ function AS_TireLife:updateVehicle(vehicle, dtS)
     end
     for i, wheel in ipairs(wheels) do
         wheel.__asIndex = i
-        local ok, dw = pcall(self.wheelWear, self, vehicle, wheel, dtS, moved, vehSpeed)
+        local ok, dw = ASCall(self.wheelWear, self, vehicle, wheel, dtS, moved, vehSpeed)
         if ok and type(dw) == "number" and dw > 0 then
             wheel.__asWear = math.min(1, (wheel.__asWear or 0) + dw)
             -- adhérence à recalculer quand elle change d'un cran
@@ -1122,7 +1122,7 @@ function AS_TireLife:updateVehicle(vehicle, dtS)
         end
     end
     self:checkAlerts(vehicle, st, wheels)
-    pcall(self.rollTrackCut, self, vehicle, st, wheels, moved, vehSpeed)
+    ASCall(self.rollTrackCut, self, vehicle, st, wheels, moved, vehSpeed)
 end
 
 function AS_TireLife:update(dt)
@@ -1142,7 +1142,7 @@ function AS_TireLife:update(dt)
     self:readWeather()
     for _, vehicle in pairs(vehicles) do
         if self.vehicles[vehicle] ~= nil then
-            local ok, err = pcall(self.updateVehicle, self, vehicle, dtS)
+            local ok, err = ASCall(self.updateVehicle, self, vehicle, dtS)
             if not ok and not self.loggedError then
                 self.loggedError = true
                 sprint("ERREUR : %s", tostring(err))
@@ -1162,7 +1162,7 @@ function AS_TireLife:getCornerWear(vehicle)
     for i, wheel in ipairs(wheels) do
         local n = wheel.repr or wheel.driveNode or wheel.node
         if n ~= nil and n ~= 0 then
-            local ok, x, _, z = pcall(localToLocal, n, vehicle.rootNode, 0, 0, 0)
+            local ok, x, _, z = ASCall(localToLocal, n, vehicle.rootNode, 0, 0, 0)
             if ok and type(z) == "number" then
                 pos[i] = { x = x, z = z }
                 minZ, maxZ = math.min(minZ, z), math.max(maxZ, z)
@@ -1199,7 +1199,7 @@ function AS_TireLife:drawIconWear(vehicle, iconX, iconW, iconH, axleY, pxw, py, 
     local now = g_time or 0
     local c = self.hudCache
     if c == nil or c.vehicle ~= vehicle or now - c.t > 1000 or now < c.t then
-        local ok, cw = pcall(self.getCornerWear, self, vehicle)
+        local ok, cw = ASCall(self.getCornerWear, self, vehicle)
         c = { vehicle = vehicle, t = now, wear = ok and cw or nil }
         self.hudCache = c
     end
@@ -1242,7 +1242,7 @@ local function rearTools(vehicle, list, depth)
     for _, impl in ipairs(vehicle:getAttachedImplements() or {}) do
         local obj = impl.object
         if obj ~= nil and obj.rootNode ~= nil then
-            local ok, _, _, z = pcall(localToLocal, obj.rootNode, vehicle.rootNode, 0, 0, 0)
+            local ok, _, _, z = ASCall(localToLocal, obj.rootNode, vehicle.rootNode, 0, 0, 0)
             if ok and type(z) == "number" and z < 0 then
                 local wheels = getWheels(obj)
                 if wheels ~= nil and #wheels > 0 then list[#list + 1] = obj end
@@ -1273,7 +1273,7 @@ local function toolLayout(obj)
     for _, wheel in ipairs(getWheels(obj) or {}) do
         local n = wheel.repr or wheel.driveNode or wheel.node
         if n ~= nil and n ~= 0 and hasTire(wheel) then
-            local ok, x, _, z = pcall(localToLocal, n, obj.rootNode, 0, 0, 0)
+            local ok, x, _, z = ASCall(localToLocal, n, obj.rootNode, 0, 0, 0)
             if ok and type(z) == "number" then pts[#pts + 1] = { x = x, z = z, wheel = wheel } end
         end
     end
@@ -1332,7 +1332,7 @@ function AS_TireLife:getToolOverlay(n)
     local ov = self.toolOverlays[n]
     if ov == nil then
         local path = Utils.getFilename(string.format("hud/as_tool%d.dds", n), AS_MOD_DIR)
-        local ok, o = pcall(createImageOverlay, path)
+        local ok, o = ASCall(createImageOverlay, path)
         ov = (ok and o ~= nil and o ~= 0) and o or false
         if not ov then sprint("icône d'outil introuvable : %s", tostring(path)) end
         self.toolOverlays[n] = ov
@@ -1351,12 +1351,12 @@ function AS_TireLife:rearToolsList(vehicle)
     local c = self.toolCache
     if c == nil or c.vehicle ~= vehicle or now - c.t > 1000 or now < c.t then
         local tools = {}
-        local ok = pcall(rearTools, vehicle, tools, 0)
+        local ok = ASCall(rearTools, vehicle, tools, 0)
         local list = {}
         if ok then
             for _, obj in ipairs(tools) do
                 if self.vehicles[obj] ~= nil then
-                    local okA, axles = pcall(toolAxles, obj)
+                    local okA, axles = ASCall(toolAxles, obj)
                     if okA and #axles > 0 then list[#list + 1] = axles end
                 end
             end
@@ -1508,11 +1508,11 @@ function AS_TireLife:replaceTires(vehicle)
     if plan == nil or g_currentMission == nil then return false end
     local farmId = vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or nil
     if farmId ~= nil and g_currentMission.getMoney ~= nil then
-        local ok, money = pcall(g_currentMission.getMoney, g_currentMission, farmId)
+        local ok, money = ASCall(g_currentMission.getMoney, g_currentMission, farmId)
         -- (14/11) découvert d'AutoSwitch admis, comme au magasin : le solde peut descendre jusqu'à -plafond
         local limit = 0
         if AS_Overdraft ~= nil and AS_Overdraft.getLimit ~= nil then
-            local okL, l = pcall(AS_Overdraft.getLimit, AS_Overdraft, farmId)
+            local okL, l = ASCall(AS_Overdraft.getLimit, AS_Overdraft, farmId)
             if okL and type(l) == "number" and l > 0 then limit = l end
         end
         if ok and type(money) == "number" then
@@ -1537,14 +1537,14 @@ function AS_TireLife:replaceTires(vehicle)
     end
     local st = self.vehicles[vehicle]
     if st ~= nil then st.alerted = {} end
-    pcall(self.applyVisualAll, self, vehicle)
+    ASCall(self.applyVisualAll, self, vehicle)
     for _, i in ipairs(plan.wheels) do
         if wheels[i] ~= nil then self:updateRadius(wheels[i]) end
     end
-    pcall(self.clearPunctures, self, vehicle, plan.wheels)
+    ASCall(self.clearPunctures, self, vehicle, plan.wheels)
     if farmId ~= nil and g_currentMission.addMoney ~= nil and MoneyType ~= nil then
         local mt = MoneyType.VEHICLE_REPAIR or MoneyType.OTHER
-        pcall(g_currentMission.addMoney, g_currentMission, -plan.price, farmId, mt, true, true)
+        ASCall(g_currentMission.addMoney, g_currentMission, -plan.price, farmId, mt, true, true)
     end
     sprint("%s : %d pneus neufs, %d", tostring(vehicle:getName()), #plan.wheels, plan.price)
     return true
@@ -1570,7 +1570,7 @@ function AS_TireLife:refreshButton(screen)
         btn:setDisabled(disabled)
     end
     if screen.buttonsBox ~= nil and screen.buttonsBox.invalidateLayout ~= nil then
-        pcall(screen.buttonsBox.invalidateLayout, screen.buttonsBox)
+        ASCall(screen.buttonsBox.invalidateLayout, screen.buttonsBox)
     end
 end
 
@@ -1592,7 +1592,7 @@ function AS_TireLife:onReplaceClick(screen)
     end
     local ok, err = false, "YesNoDialog absent"
     if YesNoDialog ~= nil and YesNoDialog.show ~= nil then
-        ok, err = pcall(YesNoDialog.show, answer, self, msg)
+        ok, err = ASCall(YesNoDialog.show, answer, self, msg)
     end
     if not ok then
         -- (13/11) question impossible : pneus montés directement, le prix reste affiché sur le bouton
@@ -1632,7 +1632,7 @@ function AS_TireLife:addButton(screen)
     btn.onClickCallback = function() AS_TireLife:onReplaceClick(screen) end
     local action = freeMenuAction(screen.buttonsBox, btn)
     btn.inputActionName = action
-    if action ~= nil and btn.setInputAction ~= nil then pcall(btn.setInputAction, btn, action) end
+    if action ~= nil and btn.setInputAction ~= nil then ASCall(btn.setInputAction, btn, action) end
     screen.__asTireButton = btn
     sprint("bouton Pneus neufs ajouté à l'atelier (touche %s)", tostring(action))
 end
@@ -1644,7 +1644,7 @@ function AS_TireLife:installWorkshop()
     end
     WorkshopScreen.setVehicle = Utils.appendedFunction(WorkshopScreen.setVehicle, function(screen, vehicle)
         if not AS_TireLife.active then return end
-        local ok, err = pcall(function()
+        local ok, err = ASCall(function()
             AS_TireLife:addButton(screen)
             AS_TireLife:refreshButton(screen)
         end)
@@ -1662,7 +1662,7 @@ if Vehicle ~= nil and Vehicle.showInfo ~= nil then
     Vehicle.showInfo = Utils.appendedFunction(Vehicle.showInfo, function(vehicle, box)
         if not AS_TireLife.active or not AS_TireLife.ENABLED or box == nil or box.addLine == nil then return end
         if AS_TireLife.vehicles[vehicle] == nil then return end
-        local ok, t = pcall(AS_TireLife.getWearText, AS_TireLife, vehicle)
+        local ok, t = ASCall(AS_TireLife.getWearText, AS_TireLife, vehicle)
         if ok and t ~= nil then box:addLine(text("vtpas_tl_info", "Usure des pneus"), t) end
     end)
 end
@@ -1758,7 +1758,7 @@ function AS_TireLife:load()
     local path = savegamePath()
     if path ~= nil and fileExists(path) then self:loadOwn(path) end
     if not self.uytDone then
-        local ok, err = pcall(self.importUyt, self)
+        local ok, err = ASCall(self.importUyt, self)
         if not ok then sprint("ERREUR reprise de Use Your Tyres : %s", tostring(err)) end
     end
 end
@@ -1872,7 +1872,7 @@ end
 -- index du jeu de roues dont le saveId est donné (nil si inconnu)
 local function wheelIndexBySaveId(vehicle, saveId)
     if g_storeManager == nil or vehicle.configFileName == nil then return nil end
-    local ok, item = pcall(g_storeManager.getItemByXMLFilename, g_storeManager, vehicle.configFileName)
+    local ok, item = ASCall(g_storeManager.getItemByXMLFilename, g_storeManager, vehicle.configFileName)
     local items = ok and item ~= nil and item.configurations ~= nil and item.configurations.wheel or nil
     if items == nil then return nil end
     for i, c in ipairs(items) do
@@ -1922,7 +1922,7 @@ end
 if FSCareerMissionInfo ~= nil and FSCareerMissionInfo.saveToXMLFile ~= nil then
     FSCareerMissionInfo.saveToXMLFile = Utils.appendedFunction(FSCareerMissionInfo.saveToXMLFile, function()
         if not AS_TireLife.active then return end
-        local ok, err = pcall(AS_TireLife.save, AS_TireLife)
+        local ok, err = ASCall(AS_TireLife.save, AS_TireLife)
         if not ok then print("[AS_TireLife] ERREUR sauvegarde : " .. tostring(err)) end
     end)
 end
@@ -1943,8 +1943,8 @@ function AS_TireLife:setEnabled(on)
     if not self.active then return end
     for vehicle, _ in pairs(self.vehicles) do
         local wheels = getWheels(vehicle)
-        pcall(self.syncTtd, self, vehicle, wheels)
-        pcall(self.applyVisualAll, self, vehicle)
+        ASCall(self.syncTtd, self, vehicle, wheels)
+        ASCall(self.applyVisualAll, self, vehicle)
         for _, wheel in ipairs(wheels or {}) do
             if on then self:updateRadius(wheel) else self:clearRadius(wheel) end
             if wheel.physics ~= nil then wheel.physics.isFrictionDirty = true end
@@ -1984,7 +1984,7 @@ function AS_TireLife:consoleWear(arg)
                     if wheel.physics ~= nil then wheel.physics.isFrictionDirty = true end
                 end
                 st.alerted = {}
-                pcall(self.applyVisualAll, self, vehicle)
+                ASCall(self.applyVisualAll, self, vehicle)
                 for _, wheel in ipairs(wheels) do self:updateRadius(wheel) end
             end
             local parts = {}
@@ -2088,7 +2088,7 @@ function AS_TireLife:cutTrack(vehicle, group)
     end
     if isPlayerFarm(vehicle) then
         local msg = string.format(text("vtpas_tl_trackCut", "%s : chenille entaillée, à remplacer à l'atelier"), tostring(vehicle:getName()))
-        pcall(showTimedNotification, "alert", FSBaseMission ~= nil and FSBaseMission.INGAME_NOTIFICATION_CRITICAL or nil, msg)
+        ASCall(showTimedNotification, "alert", FSBaseMission ~= nil and FSBaseMission.INGAME_NOTIFICATION_CRITICAL or nil, msg)
     end
     sprint("%s : chenille entaillée (%d roues)", tostring(vehicle:getName()), #group)
 end
@@ -2112,7 +2112,7 @@ end
 function AS_TireLife:isPunctured(vehicle, wheel)
     local ps = punctureSystem()
     if ps == nil or ps.isWheelPunctured == nil or wheel.__asIndex == nil then return false end
-    local ok, r = pcall(ps.isWheelPunctured, ps, vehicle, wheel.__asIndex)
+    local ok, r = ASCall(ps.isWheelPunctured, ps, vehicle, wheel.__asIndex)
     return ok and r == true
 end
 
@@ -2122,9 +2122,9 @@ function AS_TireLife:clearPunctures(vehicle, indices)
     local ev = modGlobal("FS25_MudSystemPhysics", "PunctureStateEvent")
     if ps == nil or ev == nil or ev.send == nil or ps.getWheelState == nil or g_server == nil then return end
     for _, i in ipairs(indices) do
-        local ok, st = pcall(ps.getWheelState, ps, vehicle, i)
+        local ok, st = ASCall(ps.getWheelState, ps, vehicle, i)
         if ok and st ~= nil then
-            pcall(ev.send, vehicle, i, ps.STAGE_NONE or 0, true, 0, 0, 0, 0)
+            ASCall(ev.send, vehicle, i, ps.STAGE_NONE or 0, true, 0, 0, 0, 0)
             sprint("%s : crevaison roue %d réparée (pneu neuf)", tostring(vehicle:getName()), i)
         end
     end
@@ -2146,7 +2146,7 @@ function AS_TireLife:installPunctureRisk()
     ps.getWheelPunctureRiskMultiplier = Utils.overwrittenFunction(ps.getWheelPunctureRiskMultiplier,
         function(sys, superFunc, vehicle, wheel)
             local m, wear, provider = superFunc(sys, vehicle, wheel)
-            local ok, mine, myWear = pcall(owner.getPunctureRisk, owner, wheel)
+            local ok, mine, myWear = ASCall(owner.getPunctureRisk, owner, wheel)
             if ok and type(mine) == "number" and mine > (tonumber(m) or 1) then
                 return mine, myWear, "AutoSwitch"
             end
@@ -2174,16 +2174,16 @@ function AS_TireLife:loadMap()
             addConsoleCommand("asTiresWear", "AutoSwitch : usure des pneus du véhicule conduit [pourcentage | cut = entailler une chenille]", "consoleWear", self)
         end
     end
-    local ok, err = pcall(self.load, self)
+    local ok, err = ASCall(self.load, self)
     if not ok then sprint("ERREUR chargement : %s", tostring(err)) end
     sprint("usure des pneus active (durée de vie %d km)", self.LIFE_KM)
 end
 
 function AS_TireLife:deleteMap()
     if self.holderReq ~= nil and g_i3DManager ~= nil and g_i3DManager.releaseSharedI3DFile ~= nil then
-        pcall(g_i3DManager.releaseSharedI3DFile, g_i3DManager, self.holderReq)
+        ASCall(g_i3DManager.releaseSharedI3DFile, g_i3DManager, self.holderReq)
     end
-    if self.holderNode ~= nil and delete ~= nil then pcall(delete, self.holderNode) end
+    if self.holderNode ~= nil and delete ~= nil then ASCall(delete, self.holderNode) end
     self.holderNode, self.holderReq, self.holderMat, self.holderMudMat, self.holderFailed, self.wornMats = nil, nil, nil, nil, nil, nil
     self.holderGlossMat = nil
     self.nodeRecipe = nil
@@ -2191,7 +2191,7 @@ function AS_TireLife:deleteMap()
     self.pending = {}
     self.hudCache, self.toolCache = nil, nil
     for _, ov in pairs(self.toolOverlays or {}) do
-        if ov and delete ~= nil then pcall(delete, ov) end
+        if ov and delete ~= nil then ASCall(delete, ov) end
     end
     self.toolOverlays = nil
     self.timer = 0

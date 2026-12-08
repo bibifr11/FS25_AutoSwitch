@@ -105,7 +105,7 @@ local G = gameGlobals()
 local origCreate = G.createTrafficSystem
 if type(origCreate) == "function" then
     rawset(G, "createTrafficSystem", function(xmlFilename, ...)
-        local ok, newName = pcall(AS_TrafficSensor.prepare, AS_TrafficSensor, xmlFilename)
+        local ok, newName = ASCall(AS_TrafficSensor.prepare, AS_TrafficSensor, xmlFilename)
         if not ok then
             log("erreur : %s", tostring(newName))
             newName = xmlFilename

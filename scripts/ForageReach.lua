@@ -41,7 +41,7 @@ function AS_ForageReach:scan()
     end
     for _, vehicle in pairs(getVehicles()) do
         if not vehicle.isDeleted and self.done[vehicle] == nil then
-            pcall(self.processVehicle, self, vehicle)
+            ASCall(self.processVehicle, self, vehicle)
         end
     end
 end
@@ -51,7 +51,7 @@ function AS_ForageReach:update(dt)
     self.timer = self.timer + (dt or 0)
     if self.timer < self.SCAN_MS then return end
     self.timer = 0
-    pcall(self.scan, self)
+    ASCall(self.scan, self)
 end
 
 function AS_ForageReach:deleteMap()

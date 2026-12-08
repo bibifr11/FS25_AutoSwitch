@@ -71,7 +71,7 @@ function AS_Arbiter:isVetoed(mod, target)
 end
 
 local function getGlobal(name)
-    local ok, v = pcall(function() return rawget(_G, name) or _G[name] end)
+    local ok, v = ASCall(function() return rawget(_G, name) or _G[name] end)
     if ok then return v end
     return nil
 end
@@ -96,7 +96,7 @@ end
 -- mod d'après l'environnement de la fonction seulement
 local function envModOf(fn)
     if type(getfenv) == "function" and type(fn) == "function" then
-        local ok, env = pcall(getfenv, fn)
+        local ok, env = ASCall(getfenv, fn)
         if ok and type(env) == "table" then
             local name = envToMod[env]
             if name == nil then
@@ -173,7 +173,7 @@ local function installHeld(target, chain)
         for i, h in ipairs(st.held) do
             if st.released or canInstall(target, h.mod) then
                 table.remove(st.held, i)
-                local ok, res = pcall(h.orig, chain, h.fn)
+                local ok, res = ASCall(h.orig, chain, h.fn)
                 if ok and type(res) == "function" then
                     chain = res
                     names[chain] = target
@@ -242,7 +242,7 @@ local function installTrailerGuard()
             specTable.onUpdate = function(self, ...)
                 local spec = self.spec_trailer
                 if spec ~= nil and (spec.tipSideCount == nil or spec.tipSideCount == 0) then
-                    local ok = pcall(orig, self, ...)
+                    local ok = ASCall(orig, self, ...)
                     if not ok then
                         local key = self.configFileName or "?"
                         if not warned[key] then
@@ -319,7 +319,7 @@ function AS_Arbiter:notifyModBlocks()
                 if g_i18n ~= nil and g_i18n.hasText ~= nil and g_i18n:hasText("vtpas_rmsBlockedNotif") then
                     text = g_i18n:getText("vtpas_rmsBlockedNotif")
                 end
-                pcall(g_currentMission.addIngameNotification, g_currentMission, FSBaseMission.INGAME_NOTIFICATION_CRITICAL, text)
+                ASCall(g_currentMission.addIngameNotification, g_currentMission, FSBaseMission.INGAME_NOTIFICATION_CRITICAL, text)
             end
         end
     end

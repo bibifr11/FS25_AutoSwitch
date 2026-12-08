@@ -79,7 +79,7 @@ function AS_ImplementStabilizer:wrap()
     local mod = self
     self.wrapper = function(wp, eps, ...)
         if wp ~= nil and wp.vehicle ~= nil then
-            local ok, frozen = pcall(mod.isFrozen, mod, wp.vehicle)
+            local ok, frozen = ASCall(mod.isFrozen, mod, wp.vehicle)
             if ok and frozen then return end
         end
         return orig(wp, eps, ...)
@@ -127,10 +127,10 @@ end
 local function parkUpdatePhysics(self, superFunc, brakeForce, torque)
     local bf = self.brakeFactor
     if bf ~= nil and bf <= 0 and (brakeForce or 0) > 0 then
-        local ok, need = pcall(needsParkBrake, self.vehicle)
+        local ok, need = ASCall(needsParkBrake, self.vehicle)
         if ok and need then
             self.brakeFactor = AS_ImplementStabilizer.PARK_FACTOR
-            local okCall, err = pcall(superFunc, self, brakeForce, torque)
+            local okCall, err = ASCall(superFunc, self, brakeForce, torque)
             self.brakeFactor = bf
             if not okCall then error(err) end
             return
@@ -199,7 +199,7 @@ function AS_ImplementStabilizer:update(dt)
     self:wrap()
     self:installParkBrake()
     if self.parkInstalled then
-        local ok, err = pcall(self.updateParkBrake, self, dt)
+        local ok, err = ASCall(self.updateParkBrake, self, dt)
         if not ok then print("[AS_ImplementStabilizer] ERREUR frein de parking : " .. tostring(err)) end
     end
     -- nettoyage léger des caches

@@ -42,7 +42,7 @@ local function now() return g_time or 0 end
 local function keyDown(name)
     local id = Input ~= nil and Input[name] or nil
     if id == nil or Input.isKeyPressed == nil then return false end
-    local ok, r = pcall(Input.isKeyPressed, id)
+    local ok, r = ASCall(Input.isKeyPressed, id)
     return ok and r == true
 end
 
@@ -108,7 +108,7 @@ function AS_KeyLock:scanMods()
     if g_modManager == nil then return end
     local mods = nil
     if g_modManager.getActiveMods ~= nil then
-        local ok, m = pcall(g_modManager.getActiveMods, g_modManager)
+        local ok, m = ASCall(g_modManager.getActiveMods, g_modManager)
         if ok and type(m) == "table" then mods = m end
     end
     mods = mods or g_modManager.mods
@@ -171,7 +171,7 @@ function AS_KeyLock:update(dt)
         local text = self.pendingNotice
         self.pendingNotice = nil
         if AS.showTimedNotification ~= nil then
-            pcall(AS.showTimedNotification, "alert", FSBaseMission ~= nil and FSBaseMission.INGAME_NOTIFICATION_INFO or nil, text)
+            ASCall(AS.showTimedNotification, "alert", FSBaseMission ~= nil and FSBaseMission.INGAME_NOTIFICATION_INFO or nil, text)
         end
     end
     local ctrl = keyDown("KEY_rctrl")
@@ -182,7 +182,7 @@ function AS_KeyLock:update(dt)
             local c = self.cb[name]
             if c ~= nil and self:canFire(k[3]) and now() - (self.lastFire[name] or -100000) >= self.MIN_GAP then
                 self.lastFire[name] = now()
-                local ok, err = pcall(c.callback, c.target, name, 1, nil, nil, false)
+                local ok, err = ASCall(c.callback, c.target, name, 1, nil, nil, false)
                 if not ok then log("ERREUR touche %s : %s", name, tostring(err)) end
             end
         end
@@ -191,7 +191,7 @@ function AS_KeyLock:update(dt)
 end
 
 function AS_KeyLock:loadMap()
-    local ok, err = pcall(self.scanMods, self)
+    local ok, err = ASCall(self.scanMods, self)
     if not ok then log("ERREUR lecture des touches des mods : %s", tostring(err)) end
 end
 

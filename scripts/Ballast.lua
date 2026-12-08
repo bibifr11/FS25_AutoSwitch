@@ -143,7 +143,7 @@ end
 
 local function isLowered(obj)
     if obj.getIsLowered == nil then return false end
-    local ok, low = pcall(obj.getIsLowered, obj, false)
+    local ok, low = ASCall(obj.getIsLowered, obj, false)
     return ok and low == true
 end
 
@@ -264,7 +264,7 @@ function AS_Ballast:update(dt)
     local v = shGetControlledVehicle()
     local res = nil
     if v ~= nil then
-        local ok, r = pcall(self.compute, self, v)
+        local ok, r = ASCall(self.compute, self, v)
         if ok then
             res = r
         elseif not self.loggedError then

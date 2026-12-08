@@ -86,7 +86,7 @@ end
 
 local function call(obj, name, ...)
     if obj == nil or obj[name] == nil then return nil end
-    local ok, a, b, c = pcall(obj[name], obj, ...)
+    local ok, a, b, c = ASCall(obj[name], obj, ...)
     if ok then return a, b, c end
     return nil
 end
@@ -345,7 +345,7 @@ function AS_Weather:getOverlay(key)
     local ov = self.overlays[key]
     if ov == nil then
         local path = Utils.getFilename("hud/vtpas_wx_" .. key .. ".dds", AS_MOD_DIR)
-        local ok, o = pcall(createImageOverlay, path)
+        local ok, o = ASCall(createImageOverlay, path)
         if ok and o ~= nil and o ~= 0 then
             ov = o
         else
@@ -369,7 +369,7 @@ local C = {
 local function uiScale()
     local s = 1
     if g_gameSettings ~= nil and g_gameSettings.getValue ~= nil then
-        local ok, v = pcall(g_gameSettings.getValue, g_gameSettings, "uiScale")
+        local ok, v = ASCall(g_gameSettings.getValue, g_gameSettings, "uiScale")
         if ok and type(v) == "number" and v > 0 then s = v end
     end
     return s
@@ -384,7 +384,7 @@ function AS_Weather:draw()
     local refresh = self.isOpen and self.REFRESH_MS or self.WIDGET_REFRESH_MS
     if g_time - self.lastCompute >= refresh or self.data == nil then
         self.lastCompute = g_time
-        local ok, d = pcall(self.compute, self)
+        local ok, d = ASCall(self.compute, self)
         if ok then
             self.data = d
         elseif not self.loggedError then
@@ -394,7 +394,7 @@ function AS_Weather:draw()
     end
     local d = self.data
     if d == nil then return end
-    local ok, err = pcall(self.isOpen and self.drawPanel or self.drawWidget, self, d)
+    local ok, err = ASCall(self.isOpen and self.drawPanel or self.drawWidget, self, d)
     if not ok and not self.loggedDrawError then
         self.loggedDrawError = true
         print("[AS_Weather] erreur d'affichage : " .. tostring(err))
@@ -614,7 +614,7 @@ local function overlayX(o)
     if type(o) == "table" then
         if type(o.x) == "number" then return o.x end
         if o.getPosition ~= nil then
-            local ok, x = pcall(o.getPosition, o)
+            local ok, x = ASCall(o.getPosition, o)
             if ok and type(x) == "number" then return x end
         end
     end
@@ -624,14 +624,14 @@ end
 local function clockAnchor()
     local gid = gameInfo()
     if gid == nil then return nil end
-    local ok, x, y = pcall(function()
+    local ok, x, y = ASCall(function()
         if gid.getPosition ~= nil then return gid:getPosition() end
         return gid.x, gid.y
     end)
     if not ok or type(x) ~= "number" or type(y) ~= "number" then return nil end
     local h = type(gid.infoBgScale) == "table" and tonumber(gid.infoBgScale.height) or nil
     if h == nil and gid.getHeight ~= nil then
-        local okH, hh = pcall(gid.getHeight, gid)
+        local okH, hh = ASCall(gid.getHeight, gid)
         if okH and type(hh) == "number" and hh > 0 then h = hh end
     end
     -- bord droit = juste avant le calendrier (la météo du jeu est cachée à sa gauche)
@@ -665,7 +665,7 @@ local function gwRestore(gid, saved, savedNum, ok, ...)
     for name, c in pairs(saved) do
         local o = gid[name]
         o.width = c[5]
-        pcall(o.setColor, o, c[1], c[2], c[3], c[4])
+        ASCall(o.setColor, o, c[1], c[2], c[3], c[4])
     end
     if savedNum ~= nil then
         gid.weatherNextIconOffsetX, gid.weatherNextIconSpacing = savedNum[1], savedNum[2]
@@ -688,7 +688,7 @@ if GameInfoDisplay ~= nil and GameInfoDisplay.draw ~= nil then
             if type(o) == "table" and o.setColor ~= nil then
                 c[1], c[2], c[3], c[4], c[5] = o.r, o.g, o.b, o.a, o.width
                 saved[name] = c
-                pcall(o.setColor, o, o.r, o.g, o.b, 0)
+                ASCall(o.setColor, o, o.r, o.g, o.b, 0)
             else
                 saved[name] = nil
             end
@@ -707,7 +707,7 @@ if GameInfoDisplay ~= nil and GameInfoDisplay.draw ~= nil then
             if type(self.weatherNextIconOffsetX) == "number" then self.weatherNextIconOffsetX = 0 end
             if type(self.weatherNextIconSpacing) == "number" then self.weatherNextIconSpacing = 0 end
         end
-        return gwRestore(self, saved, savedNum, pcall(superFunc, self, ...))
+        return gwRestore(self, saved, savedNum, ASCall(superFunc, self, ...))
     end)
 end
 
@@ -834,9 +834,9 @@ function AS_Weather:setOpen(open)
     if g_inputBinding == nil or g_inputBinding.setShowMouseCursor == nil then return end
     if open then
         self.cursorBefore = g_inputBinding.getShowMouseCursor ~= nil and g_inputBinding:getShowMouseCursor() == true
-        if not self.cursorBefore then pcall(g_inputBinding.setShowMouseCursor, g_inputBinding, true) end
+        if not self.cursorBefore then ASCall(g_inputBinding.setShowMouseCursor, g_inputBinding, true) end
     elseif self.cursorBefore == false then
-        pcall(g_inputBinding.setShowMouseCursor, g_inputBinding, false)
+        ASCall(g_inputBinding.setShowMouseCursor, g_inputBinding, false)
     end
 end
 

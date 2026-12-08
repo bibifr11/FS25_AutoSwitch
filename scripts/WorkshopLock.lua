@@ -34,7 +34,7 @@ function AS_WorkshopLock:check(vehicle)
     if vehicle.__asTabbableDefault ~= true or vehicle.getIsTabbable == nil or vehicle:getIsTabbable() then return end
     if vehicle.spec_AdvancedDamageSystem == nil or vehicle.spec_RealisticMechanicalSystems ~= nil then return end
     if vehicle.isUnderService == nil then return end
-    local ok, busy = pcall(vehicle.isUnderService, vehicle)
+    local ok, busy = ASCall(vehicle.isUnderService, vehicle)
     if not ok or busy then return end
     vehicle:setIsTabbable(true)
     -- toujours écrit dans log.txt : la seule trace d'un changement fait dans la partie
@@ -55,7 +55,7 @@ function AS_WorkshopLock:update(dt)
             self.pending[vehicle] = nil
         elseif vehicle.finishedLoading == true then
             self.pending[vehicle] = nil
-            pcall(self.check, self, vehicle)
+            ASCall(self.check, self, vehicle)
         end
     end
 end

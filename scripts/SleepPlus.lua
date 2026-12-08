@@ -77,7 +77,7 @@ end
 function AS_SleepPlus:createDaysList(dlg, el)
     if self.daysEl ~= nil or self.cloneFailed then return end
     local parent = el.parent
-    local ok, clone = pcall(el.clone, el, parent, false, true)
+    local ok, clone = ASCall(el.clone, el, parent, false, true)
     if not ok or clone == nil then
         self.cloneFailed = true
         print(TAG .. "copie de la liste impossible (" .. tostring(clone) .. ")")
@@ -97,7 +97,7 @@ function AS_SleepPlus:createDaysList(dlg, el)
     local src = dlg.dialogTextElement
     if src ~= nil and src.clone ~= nil then
         local function makeLabel(key, fallback, y)
-            local okL, lab = pcall(src.clone, src, parent, false, true)
+            local okL, lab = ASCall(src.clone, src, parent, false, true)
             if not okL or lab == nil then return nil end
             lab.id = nil
             local t = L(key)
@@ -210,7 +210,7 @@ function AS_SleepPlus:fallbackWake(dt)
     if self.fallbackTimer <= 0 then
         self.fallbackTimer = nil
         print(TAG .. "le jeu ne s'est pas réveillé seul, stopSleep() en secours")
-        local ok, err = pcall(g_sleepManager.stopSleep, g_sleepManager)
+        local ok, err = ASCall(g_sleepManager.stopSleep, g_sleepManager)
         if not ok then print(TAG .. "stopSleep a échoué (" .. tostring(err) .. ")") end
     end
 end

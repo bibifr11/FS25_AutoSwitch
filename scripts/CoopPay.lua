@@ -45,7 +45,7 @@ end
 
 local function getMoneyType()
     if AS_CoopPay.moneyType == nil and MoneyType ~= nil and MoneyType.register ~= nil then
-        local ok, mt = pcall(MoneyType.register, STAT_NAME, "finance_" .. STAT_NAME)
+        local ok, mt = ASCall(MoneyType.register, STAT_NAME, "finance_" .. STAT_NAME)
         if ok and mt ~= nil then AS_CoopPay.moneyType = mt end
     end
     return AS_CoopPay.moneyType or (MoneyType ~= nil and MoneyType.OTHER) or nil
@@ -89,7 +89,7 @@ end
 
 function AS_CoopPay:saveList()
     local dir, name = listPath()
-    local ok, err = pcall(function()
+    local ok, err = ASCall(function()
         createFolder(getUserProfileAppPath() .. "modSettings/")
         createFolder(dir)
         local xml = createXMLFile("asCooperatives", dir .. name, "cooperatives")
@@ -133,7 +133,7 @@ end
 function AS_CoopPay:scanStations(nameOf)
     local ss = g_currentMission ~= nil and g_currentMission.storageSystem or nil
     if ss == nil or ss.getUnloadingStations == nil then return end
-    local ok, stations = pcall(ss.getUnloadingStations, ss)
+    local ok, stations = ASCall(ss.getUnloadingStations, ss)
     if not ok or type(stations) ~= "table" then return end
     for _, st in pairs(stations) do
         if type(st) == "table" and (SellingStation == nil or st.isa == nil or st:isa(SellingStation)) then
@@ -209,7 +209,7 @@ function AS_CoopPay:pay(farmId)
     local money = math.floor(o.money + 0.5)
     g_currentMission:addMoney(money, farmId, getMoneyType(), true, true)
     if AS_Register ~= nil and AS_Register.markPaid ~= nil then
-        pcall(AS_Register.markPaid, AS_Register, farmId)
+        ASCall(AS_Register.markPaid, AS_Register, farmId)
     end
     print(string.format("[AS_CoopPay] ferme %d : %d versés par les coopératives (mois %d)", farmId, money, o.key))
     local isLocalFarm = g_currentMission.getFarmId == nil or g_currentMission:getFarmId() == farmId
@@ -270,14 +270,14 @@ end
 
 if FSCareerMissionInfo ~= nil and FSCareerMissionInfo.saveToXMLFile ~= nil then
     FSCareerMissionInfo.saveToXMLFile = Utils.appendedFunction(FSCareerMissionInfo.saveToXMLFile, function()
-        local ok, err = pcall(AS_CoopPay.save, AS_CoopPay)
+        local ok, err = ASCall(AS_CoopPay.save, AS_CoopPay)
         if not ok then print("[AS_CoopPay] ERREUR sauvegarde : " .. tostring(err)) end
     end)
 end
 
 function AS_CoopPay:loadMap()
     getMoneyType()
-    local ok, err = pcall(self.load, self)
+    local ok, err = ASCall(self.load, self)
     if not ok then print("[AS_CoopPay] ERREUR chargement : " .. tostring(err)) end
     self.scanned = false
 end
@@ -295,7 +295,7 @@ function AS_CoopPay:update(dt)
     end
     if not self.scanned and AS_Register ~= nil and AS_Register.stationName ~= nil then
         self.scanned = true
-        local ok, err = pcall(self.scanStations, self, AS_Register.stationName)
+        local ok, err = ASCall(self.scanStations, self, AS_Register.stationName)
         if not ok then print("[AS_CoopPay] liste des points de vente : " .. tostring(err)) end
     end
     if next(self.owed) == nil then return end
@@ -303,7 +303,7 @@ function AS_CoopPay:update(dt)
     if key == nil then return end
     for farmId, o in pairs(self.owed) do
         if o.key < key then
-            local ok, err = pcall(self.pay, self, farmId)
+            local ok, err = ASCall(self.pay, self, farmId)
             if not ok then print("[AS_CoopPay] ERREUR versement : " .. tostring(err)) end
         end
     end

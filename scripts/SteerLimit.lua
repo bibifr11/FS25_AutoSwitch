@@ -114,7 +114,7 @@ local function updatePhysics(self, superFunc, ...)
     end
     self.steeringAngle = sa * scale
     AS_Steer.scaledCalls = (AS_Steer.scaledCalls or 0) + 1   -- [AS Ripage] (1.0.9.0) diagnostic : appels avec angle réduit
-    local ok, err = pcall(superFunc, self, ...)
+    local ok, err = ASCall(superFunc, self, ...)
     self.steeringAngle = sa   -- angle affiché inchangé
     if not ok then error(err) end
 end
@@ -181,7 +181,7 @@ local function releaseLocks(vehicle)
     vd.want[1] = asState(vd.want[1], false)
     vd.want[2] = asState(vd.want[2], false)
     if vehicle.raiseDirtyFlags ~= nil and vehicle.vehicleDirtyFlag ~= nil then
-        pcall(vehicle.raiseDirtyFlags, vehicle, vehicle.vehicleDirtyFlag)
+        ASCall(vehicle.raiseDirtyFlags, vehicle, vehicle.vehicleDirtyFlag)
     end
 end
 
@@ -221,7 +221,7 @@ local function updateLocks(self, vehicle)
         local vd2 = vehicle.vData
         vd2.want[1] = asState(vd2.want[1], false)
         if vehicle.raiseDirtyFlags ~= nil and vehicle.vehicleDirtyFlag ~= nil then
-            pcall(vehicle.raiseDirtyFlags, vehicle, vehicle.vehicleDirtyFlag)
+            ASCall(vehicle.raiseDirtyFlags, vehicle, vehicle.vehicleDirtyFlag)
         end
         lk.front = false
         if AS_Diff.state[vehicle] ~= nil then AS_Diff.state[vehicle].eng[1] = nil end
@@ -294,7 +294,7 @@ end
 function AS_Steer:getAlertOverlay()
     if self.alertOverlay == nil and not self.alertFailed then
         local path = Utils.getFilename("hud/vtpas_diffSteer.dds", AS_MOD_DIR)
-        local ok, ov = pcall(createImageOverlay, path)
+        local ok, ov = ASCall(createImageOverlay, path)
         if ok and ov ~= nil and ov ~= 0 then
             self.alertOverlay = ov
         else

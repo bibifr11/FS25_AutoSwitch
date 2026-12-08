@@ -60,7 +60,7 @@ function AS_Duals:install()
             return superFunc(wp, ...)
         end
         wp.__asInServerUpdate = true
-        local ok, err = pcall(superFunc, wp, ...)
+        local ok, err = ASCall(superFunc, wp, ...)
         wp.__asInServerUpdate = nil
         swapOut(wp)
         if not ok then error(err, 0) end
@@ -96,7 +96,7 @@ function AS_Duals:install()
         if swapped == nil then
             return origApply(selfFg, vehicle, ...)
         end
-        return finish(swapped, pcall(origApply, selfFg, vehicle, ...))
+        return finish(swapped, ASCall(origApply, selfFg, vehicle, ...))
     end
 end
 

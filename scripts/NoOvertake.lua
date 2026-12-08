@@ -44,7 +44,7 @@ local function isSpline(node)
     if I3DUtil ~= nil and I3DUtil.getIsSpline ~= nil then
         return I3DUtil.getIsSpline(node)
     end
-    local ok, length = pcall(getSplineLength, node)
+    local ok, length = ASCall(getSplineLength, node)
     return ok and type(length) == "number" and length > 0
 end
 
@@ -176,7 +176,7 @@ end
 function AS_NoOvertake:setBlock(b, state)
     if setTrafficSystemBlockingPositionState == nil then return end
     for _, id in ipairs(self.systemIds or {}) do
-        pcall(setTrafficSystemBlockingPositionState, id, b.splineId, b.time, state)
+        ASCall(setTrafficSystemBlockingPositionState, id, b.splineId, b.time, state)
     end
 end
 

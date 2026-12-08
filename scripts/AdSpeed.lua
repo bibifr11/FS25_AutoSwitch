@@ -54,7 +54,7 @@ function AS_AdSpeed:farmPilotGoverns()
     local governs = false
     local loaded = g_modIsLoaded ~= nil and g_modIsLoaded["FS25_FarmPilot"] == true
     if loaded and g_modManager ~= nil and g_modManager.getModByName ~= nil then
-        local ok, mod = pcall(g_modManager.getModByName, g_modManager, "FS25_FarmPilot")
+        local ok, mod = ASCall(g_modManager.getModByName, g_modManager, "FS25_FarmPilot")
         governs = ok and mod ~= nil and versionAtLeast(mod.version, self.FP_MIN_VERSION)
     end
     self.fpGoverns = governs
@@ -80,7 +80,7 @@ function AS_AdSpeed:detectZone(vehicle)
         if p.hasGroundContact == true then
             local isField = FieldGroundType ~= nil and p.densityType ~= nil and p.densityType ~= FieldGroundType.NONE
             local isRoad = WheelContactType ~= nil and p.contact ~= nil and p.contact ~= WheelContactType.GROUND
-            local ok, gt = pcall(WheelsUtil.getGroundType, isField, isRoad, p.groundDepth or 0)
+            local ok, gt = ASCall(WheelsUtil.getGroundType, isField, isRoad, p.groundDepth or 0)
             if ok and gt == WheelsUtil.GROUND_ROAD then
                 road = road + 1
             elseif ok then

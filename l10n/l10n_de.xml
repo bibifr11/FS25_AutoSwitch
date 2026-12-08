@@ -287,7 +287,7 @@
         <text name="vtpas_tracksMax_tip" text="Anzahl der Reifenspurpunkte, die behalten und mit dem Spielstand gespeichert werden. Weniger = weniger Speicher und Rechenaufwand."/>
         <!-- Aide (menu Échap > Aide) : help/helpLine.xml -->
         <text name="as_help_title" text="AutoSwitch"/>
-        <text name="as_help_subTitle" text="Make it real"/>
+        <text name="as_help_subTitle" text="Mach es echt"/>
         <text name="as_help_intro_title" text="Überblick"/>
         <text name="as_help_intro_p1_title" text="Was AutoSwitch macht"/>
         <text name="as_help_intro_p1_text" text="AutoSwitch lässt Variable Tire Pressure, Enhanced Vehicle, MoreRealistic, Mud System Physics und Tractor Terrain Dynamics zusammenarbeiten, ohne diese Mods zu verändern.&#10;&#10;Er steuert Reifendruck und Differenzialsperren selbst, macht die Haftung je nach Boden und Feuchtigkeit realistisch und fügt nützliche Fenster hinzu: Wetter, Felder und Register.&#10;&#10;Außerdem löst er die Konflikte zwischen MoreRealistic, DynamicDrivePro, Enhanced Vehicle und Recovery Winch: kein Mod wird deaktiviert."/>
@@ -349,7 +349,7 @@
         <text name="as_help_fields_p3_text" text="• Ein Monat („about Month 8“): Ernte geschätzt nach dem Kalender der Kultur.&#10;• „Ready“: die Kultur kann geerntet werden.&#10;• „Ready (best 5/7)“: erntebereit, aber das beste Stadium ist noch nicht erreicht (Kulturen mit mehreren Erntestadien, wie Silomais).&#10;• „Best“: bester Erntezeitpunkt.&#10;• Nach der Ernte: „Harvested“ oder die Stoppeln."/>
         <text name="as_help_fields_p4_title" text="Zusammengelegte Felder"/>
         <text name="as_help_fields_p4_text" text="Felder des Spiels, die zu einem zusammengelegt sind (ein einziger Umriss bewirtschafteten Bodens), stehen in einer Zeile, zum Beispiel „Field 12 (2 fields)“.&#10;• Ein Klick auf das blaue Kreuz klappt die Liste der Felder der Gruppe auf.&#10;• Ein Klick auf ein Feld dieser Liste macht es zum Hauptfeld (dessen Nummer angezeigt wird).&#10;&#10;Der Umriss wird nur einmal berechnet, über mehrere Bilder verteilt, damit das Spiel nicht langsamer wird, und dann mit dem Spielstand gespeichert."/>
-        <text name="as_help_register_title" text="Register"/>
+        <text name="as_help_register_title" text="Kasse"/>
         <text name="as_help_register_p1_title" text="Register der Wiegungen und Verkäufe"/>
         <text name="as_help_register_p1_text" text="Strg rechts + R öffnet das Register (auf Englisch), mit drei Reitern:&#10;• Wiegungen: jede Fahrt über eine Brückenwaage (gesendet von AutoDrive Addon), mit Ort und wer gewogen hat (AutoDrive oder der Spieler);&#10;• Verkäufe: jeder Verkauf mit Produkt, Menge, Betrag und Verkaufsstelle. Das Abladen eines Anhängers kommt in kleinen Stücken: sie werden zu einer Zeile zusammengefasst;&#10;• Summen: pro Monat und pro Produkt.&#10;&#10;Unten in jedem Reiter stehen Summen."/>
         <text name="as_help_register_p2_title" text="Jahre und Löschen"/>

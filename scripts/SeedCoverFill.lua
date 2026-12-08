@@ -67,7 +67,7 @@ function AS_SeedCoverFill:update(dt)
     self.timer = 0
     for _, vehicle in pairs(getVehicles()) do
         if scIsSeeder(vehicle) and vehicle.spec_cover ~= nil then
-            local ok, err = pcall(self.patchVehicle, self, vehicle)
+            local ok, err = ASCall(self.patchVehicle, self, vehicle)
             if not ok and not self.loggedError then
                 self.loggedError = true
                 print("[AS_SeedCoverFill] erreur : " .. tostring(err))

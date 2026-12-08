@@ -56,10 +56,10 @@ local function showTimedNotification(kind, notifType, text)
     local duration = AS_NotifyDuration[kind] or 4000
     local hud = g_currentMission.hud
     if hud ~= nil and hud.addSideNotification ~= nil and notifType ~= nil then
-        if pcall(hud.addSideNotification, hud, notifType, text, duration) then return end
+        if ASCall(hud.addSideNotification, hud, notifType, text, duration) then return end
     end
     if g_currentMission.addIngameNotification ~= nil and notifType ~= nil then
-        if pcall(g_currentMission.addIngameNotification, g_currentMission, notifType, text) then return end
+        if ASCall(g_currentMission.addIngameNotification, g_currentMission, notifType, text) then return end
     end
     if g_currentMission.showBlinkingWarning ~= nil then
         g_currentMission:showBlinkingWarning(text, duration)
@@ -106,7 +106,7 @@ local function isForage(v)
             elseif string.find(string.lower(tostring(v.typeName or "")), "forage", 1, true) then
                 r = true
             elseif g_storeManager ~= nil and v.configFileName ~= nil then
-                local ok, item = pcall(g_storeManager.getItemByXMLFilename, g_storeManager, v.configFileName)
+                local ok, item = ASCall(g_storeManager.getItemByXMLFilename, g_storeManager, v.configFileName)
                 r = ok and item ~= nil and string.find(string.upper(tostring(item.categoryName or "")), "FORAGE", 1, true) ~= nil
             end
         end
@@ -123,7 +123,7 @@ local function isVehicleInField(vehicle)
 
     -- Méthode 1 : fonction native du véhicule, si elle existe
     if vehicle.getIsOnField ~= nil then
-        local ok, res = pcall(vehicle.getIsOnField, vehicle)
+        local ok, res = ASCall(vehicle.getIsOnField, vehicle)
         if ok and res ~= nil then
             if not AS_Tires.loggedMethod then
                 AS_Tires.loggedMethod = true
@@ -135,7 +135,7 @@ local function isVehicleInField(vehicle)
 
     -- Méthode 2 : polygones de champs de la carte
     if g_fieldManager ~= nil and g_fieldManager.getFieldAtWorldPosition ~= nil then
-        local ok, field = pcall(g_fieldManager.getFieldAtWorldPosition, g_fieldManager, x, z)
+        local ok, field = ASCall(g_fieldManager.getFieldAtWorldPosition, g_fieldManager, x, z)
         if ok then
             if not AS_Tires.loggedMethod then
                 AS_Tires.loggedMethod = true
@@ -180,12 +180,12 @@ local function wheelGroundSpeed(wheel, fallback)
        or g_server == nil or getLinearVelocity == nil or getAngularVelocity == nil then   -- client : pas de physique locale
         return fallback
     end
-    local ok, vx, vy, vz = pcall(getLinearVelocity, body)
-    local ok2, wx, wy, wz = pcall(getAngularVelocity, body)
+    local ok, vx, vy, vz = ASCall(getLinearVelocity, body)
+    local ok2, wx, wy, wz = ASCall(getAngularVelocity, body)
     if not ok or not ok2 or vx == nil or wx == nil then return fallback end
     -- centre de masse du corps (getLinearVelocity est la vitesse du centre de masse)
     local cx, cy, cz
-    local okc, lx, ly, lz = pcall(getCenterOfMass, body)
+    local okc, lx, ly, lz = ASCall(getCenterOfMass, body)
     if okc and lx ~= nil then
         cx, cy, cz = localToWorld(body, lx, ly, lz)
     else
@@ -197,7 +197,11 @@ local function wheelGroundSpeed(wheel, fallback)
     local ux = vx + (wy * rz - wz * ry)
     local uy = vy + (wz * rx - wx * rz)
     local uz = vz + (wx * ry - wy * rx)
-    local dx, dy, dz = localDirectionToWorld(ref, 0, 0, 1)
+    -- (1.0.9.6) sens de la roue = axe avant du châssis tourné de l'angle de braquage.
+    -- L'axe du nœud repr dépend du modèle : sur certains tracteurs (T7) il part de travers
+    -- et la vitesse au sol tombait à 1-2 m/s au lieu de 11 (faux patinage 85-91 %).
+    local a = (wheel.physics ~= nil and wheel.physics.steeringAngle) or wheel.steeringAngle or 0
+    local dx, dy, dz = localDirectionToWorld(body, math.sin(a), 0, math.cos(a))
     return math.abs(ux * dx + uy * dy + uz * dz)
 end
 
@@ -218,7 +222,7 @@ local function getMaxSlipPercent(vehicle)
         if contact == nil then contact = wheel.hasGroundContact end
 
         if node ~= nil and shape ~= nil and radius ~= nil and contact ~= false then
-            local ok, axleSpeed = pcall(getWheelShapeAxleSpeed, node, shape)
+            local ok, axleSpeed = ASCall(getWheelShapeAxleSpeed, node, shape)
             if ok and axleSpeed ~= nil then
                 local wheelSpeed = math.abs(axleSpeed) * radius
                 if wheelSpeed >= AS_Diff.MIN_WHEEL_SPEED then
@@ -242,7 +246,7 @@ local function getRearSlipPercent(vehicle)
     for i, wheel in ipairs(ws.wheels) do
         local n = wheel.repr or wheel.driveNode or wheel.node
         if n ~= nil and n ~= 0 then
-            local ok, _, _, z = pcall(localToLocal, n, vehicle.rootNode, 0, 0, 0)
+            local ok, _, _, z = ASCall(localToLocal, n, vehicle.rootNode, 0, 0, 0)
             if ok and type(z) == "number" then
                 positions[i] = z
                 if z < minZ then minZ = z end
@@ -265,7 +269,7 @@ local function getRearSlipPercent(vehicle)
             local contact = p.hasGroundContact
             if contact == nil then contact = wheel.hasGroundContact end
             if node ~= nil and shape ~= nil and radius ~= nil and contact ~= false then
-                local ok, axleSpeed = pcall(getWheelShapeAxleSpeed, node, shape)
+                local ok, axleSpeed = ASCall(getWheelShapeAxleSpeed, node, shape)
                 if ok and axleSpeed ~= nil then
                     local wheelSpeed = math.abs(axleSpeed) * radius
                     if wheelSpeed >= AS_Diff.MIN_WHEEL_SPEED then
@@ -288,7 +292,7 @@ local function getWheelSlips(vehicle)
     for i, wheel in ipairs(ws.wheels) do
         local n = wheel.repr or wheel.driveNode or wheel.node
         if n ~= nil and n ~= 0 then
-            local ok, x, _, z = pcall(localToLocal, n, vehicle.rootNode, 0, 0, 0)
+            local ok, x, _, z = ASCall(localToLocal, n, vehicle.rootNode, 0, 0, 0)
             if ok and type(z) == "number" then
                 pos[i] = { x = x, z = z }
                 if z < minZ then minZ = z end
@@ -311,7 +315,7 @@ local function getWheelSlips(vehicle)
             local radius = p.radius or wheel.radius
             local slip = 0
             if node ~= nil and shape ~= nil and radius ~= nil and p.hasGroundContact ~= false then
-                local ok, axleSpeed = pcall(getWheelShapeAxleSpeed, node, shape)
+                local ok, axleSpeed = ASCall(getWheelShapeAxleSpeed, node, shape)
                 if ok and axleSpeed ~= nil then
                     local wheelSpeed = math.abs(axleSpeed) * radius
                     if wheelSpeed >= AS_Diff.MIN_WHEEL_SPEED then
@@ -374,7 +378,7 @@ local function modGlobal(modName, name)
         local t = mgTimes[modName][name]
         if t ~= nil and now - t < MG_TTL and now >= t then return vals[name] end
     end
-    local ok, v = pcall(modGlobalLookup, modName, name)
+    local ok, v = ASCall(modGlobalLookup, modName, name)
     if not ok then v = nil end
     if v ~= nil and now ~= nil then
         if vals == nil then
@@ -388,7 +392,7 @@ end
 
 local function shGetControlledVehicle()
     if g_localPlayer ~= nil and g_localPlayer.getCurrentVehicle ~= nil then
-        local ok, v = pcall(g_localPlayer.getCurrentVehicle, g_localPlayer)
+        local ok, v = ASCall(g_localPlayer.getCurrentVehicle, g_localPlayer)
         if ok and v ~= nil then return v end
     end
     if g_currentMission ~= nil then
@@ -432,7 +436,7 @@ local function corners()
     if cornerOv == nil then
         cornerOv = {}
         for _, k in ipairs({ "tl", "tr", "bl", "br" }) do
-            local ok, o = pcall(createImageOverlay, Utils.getFilename("hud/as_corner_" .. k .. ".dds", AS_MOD_DIR))
+            local ok, o = ASCall(createImageOverlay, Utils.getFilename("hud/as_corner_" .. k .. ".dds", AS_MOD_DIR))
             if ok and o ~= nil and o ~= 0 then cornerOv[k] = o else cornerOv = false break end
         end
     end
@@ -471,3 +475,56 @@ function AS_drawPanelBg(x0, y0, W, H, titleH, py, pxw, bodyAlpha)
     part(bottom, mid, false, true, 0.05, 0.07, 0.10, bodyAlpha or 0.88)
     part(mid, top, true, false, 0.10, 0.14, 0.20, 0.95)
 end
+
+-- Images du HUD (certaines sont chargées par un nom construit)
+AS_HUD_FILES = {
+    "hud/as_corner_bl.dds",
+    "hud/as_corner_br.dds",
+    "hud/as_corner_tl.dds",
+    "hud/as_corner_tr.dds",
+    "hud/as_fields.dds",
+    "hud/as_lease_icon.dds",
+    "hud/as_tool1.dds",
+    "hud/as_tool2.dds",
+    "hud/as_tool3.dds",
+    "hud/as_tool4.dds",
+    "hud/vtpas_combine0.dds",
+    "hud/vtpas_combine1.dds",
+    "hud/vtpas_combine2.dds",
+    "hud/vtpas_combine3.dds",
+    "hud/vtpas_combine4.dds",
+    "hud/vtpas_combine5.dds",
+    "hud/vtpas_combine6.dds",
+    "hud/vtpas_combine7.dds",
+    "hud/vtpas_diffSteer.dds",
+    "hud/vtpas_drive0.dds",
+    "hud/vtpas_drive1.dds",
+    "hud/vtpas_drive2.dds",
+    "hud/vtpas_drive3.dds",
+    "hud/vtpas_drive4.dds",
+    "hud/vtpas_drive5.dds",
+    "hud/vtpas_drive6.dds",
+    "hud/vtpas_drive7.dds",
+    "hud/vtpas_forage0.dds",
+    "hud/vtpas_forage1.dds",
+    "hud/vtpas_forage2.dds",
+    "hud/vtpas_forage3.dds",
+    "hud/vtpas_forage4.dds",
+    "hud/vtpas_forage5.dds",
+    "hud/vtpas_forage6.dds",
+    "hud/vtpas_forage7.dds",
+    "hud/vtpas_forage8.dds",
+    "hud/vtpas_forage9.dds",
+    "hud/vtpas_slip.dds",
+    "hud/vtpas_tire_field.dds",
+    "hud/vtpas_tire_road.dds",
+    "hud/vtpas_wx_arrow.dds",
+    "hud/vtpas_wx_cloudy.dds",
+    "hud/vtpas_wx_hail.dds",
+    "hud/vtpas_wx_partly.dds",
+    "hud/vtpas_wx_rain.dds",
+    "hud/vtpas_wx_snow.dds",
+    "hud/vtpas_wx_sun.dds",
+    "hud/vtpas_wx_thunder.dds",
+    "hud/vtpas_wx_wind.dds",
+}

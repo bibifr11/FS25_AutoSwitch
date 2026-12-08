@@ -62,17 +62,17 @@ function AS_TtdBridge.getMspWetness(vehicle)
     local env = g_currentMission ~= nil and g_currentMission.environment or nil
     local weather = env ~= nil and env.weather or nil
     if weather ~= nil and weather.getGroundWetness ~= nil then
-        local ok, value = pcall(weather.getGroundWetness, weather)
+        local ok, value = ASCall(weather.getGroundWetness, weather)
         if ok then wetness = clamp01(value) end
     end
     local mp = msp("MudPhysics")
     if mp ~= nil and mp.isHardWinterFrozen ~= nil then
-        local ok, frozen = pcall(mp.isHardWinterFrozen, mp)
+        local ok, frozen = ASCall(mp.isHardWinterFrozen, mp)
         if ok and frozen then return 0 end
     end
     local flw = msp("FieldLocalWetness")
     if flw ~= nil and flw.enabled == true and flw.getVehicleWetness ~= nil and vehicle ~= nil then
-        local ok, value = pcall(flw.getVehicleWetness, flw, vehicle, wetness, 0)
+        local ok, value = ASCall(flw.getVehicleWetness, flw, vehicle, wetness, 0)
         if ok and value ~= nil then wetness = value end
     end
     return clamp01(wetness)
@@ -93,11 +93,11 @@ function AS_TtdBridge:hookWetness()
     ms.getVehicleMoisture = function(vehicle, environment, currentTime)
         local ttdValue = orig(vehicle, environment, currentTime)
         if vehicle == nil then return ttdValue end
-        local ok, wet = pcall(AS_TtdBridge.getMspWetness, vehicle)
+        local ok, wet = ASCall(AS_TtdBridge.getMspWetness, vehicle)
         if not ok or wet == nil then return ttdValue end
         local maxWet = 1
         if shared ~= nil and shared.getVehicleConfig ~= nil then
-            local okMax, m = pcall(shared.getVehicleConfig, vehicle, "MOISTURE_MAX")
+            local okMax, m = ASCall(shared.getVehicleConfig, vehicle, "MOISTURE_MAX")
             if okMax and type(m) == "number" then maxWet = m end
         end
         return math.min(wet, maxWet)
@@ -111,7 +111,7 @@ local function updatePhysics(self, superFunc, brakeForce, torque)
     if self ~= nil and AS_TtdBridge.isHandledByTTD(self.vehicle) then
         local mpExtra, fgExtra = self.__mpMudBrakeExtra, self.__fgMudBrakeExtra
         self.__mpMudBrakeExtra, self.__fgMudBrakeExtra = 0, 0
-        local ok, err = pcall(superFunc, self, brakeForce, torque)
+        local ok, err = ASCall(superFunc, self, brakeForce, torque)
         self.__mpMudBrakeExtra, self.__fgMudBrakeExtra = mpExtra, fgExtra
         if not ok then error(err) end
         return
@@ -127,7 +127,7 @@ local function updateTireFriction(self, superFunc, dt)
         local mpEnabled = mp ~= nil and mp.enabled or nil
         self.__fgGripMul = nil
         if mp ~= nil then mp.enabled = false end
-        local ok, err = pcall(superFunc, self, dt)
+        local ok, err = ASCall(superFunc, self, dt)
         self.__fgGripMul = gripMul
         if mp ~= nil then mp.enabled = mpEnabled end
         if not ok then error(err) end
@@ -144,7 +144,7 @@ local function wrapMotorLoad(class, label)
         if AS_TtdBridge.isHandledByTTD(vehicle) then
             local enabled = self.motorLoadEnable
             self.motorLoadEnable = false
-            local ok, err = pcall(orig, self, vehicle, ...)
+            local ok, err = ASCall(orig, self, vehicle, ...)
             self.motorLoadEnable = enabled
             if not ok then error(err) end
             return
@@ -204,7 +204,7 @@ function AS_TtdBridge:blockCalibrator()
     local cal = ttd("TTD_Calibration") or ttd("g_TTD_Calibration")
     if cal == nil or type(cal.toggle) ~= "function" then return end
     if cal.visible == true and type(cal.forceClose) == "function" then
-        pcall(cal.forceClose, cal)
+        ASCall(cal.forceClose, cal)
     end
     cal.toggle = function(self)
         if self.visible == true and type(self.forceClose) == "function" then self:forceClose() end

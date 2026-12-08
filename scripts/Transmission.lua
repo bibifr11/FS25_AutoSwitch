@@ -60,7 +60,7 @@ end
 
 function AS_Trans:save()
     local dir, name = filePath()
-    local ok, err = pcall(function()
+    local ok, err = ASCall(function()
         createFolder(getUserProfileAppPath() .. "modSettings/")
         createFolder(dir)
         local xml = createXMLFile("asTransmissions", dir .. name, "transmissions")
@@ -134,7 +134,7 @@ function AS_Trans.detect(v)
     for i, wheel in ipairs(ws.wheels) do
         local n = wheel.repr or wheel.driveNode or wheel.node
         if n ~= nil and n ~= 0 then
-            local ok, _, _, z = pcall(localToLocal, n, v.rootNode, 0, 0, 0)
+            local ok, _, _, z = ASCall(localToLocal, n, v.rootNode, 0, 0, 0)
             if ok and type(z) == "number" then
                 zs[i] = z
                 if z < minZ then minZ = z end

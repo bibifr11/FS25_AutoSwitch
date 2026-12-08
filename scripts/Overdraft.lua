@@ -46,7 +46,7 @@ end
 
 local function getMoneyType()
     if AS_Overdraft.moneyType == nil and MoneyType ~= nil and MoneyType.register ~= nil then
-        local ok, mt = pcall(MoneyType.register, STAT_NAME, "finance_" .. STAT_NAME)
+        local ok, mt = ASCall(MoneyType.register, STAT_NAME, "finance_" .. STAT_NAME)
         if ok and mt ~= nil then AS_Overdraft.moneyType = mt end
     end
     return AS_Overdraft.moneyType or (MoneyType ~= nil and MoneyType.OTHER) or nil
@@ -65,7 +65,7 @@ function AS_Overdraft:getAssetValue(farmId)
         for _, v in pairs(vs.vehicles) do
             if v.ownerFarmId == farmId and v.getSellPrice ~= nil and not v.isDeleted
                 and (VehiclePropertyState == nil or v.propertyState == VehiclePropertyState.OWNED) then
-                local ok, p = pcall(v.getSellPrice, v)
+                local ok, p = ASCall(v.getSellPrice, v)
                 if ok and type(p) == "number" and p > 0 then total = total + p end
             end
         end
@@ -87,7 +87,7 @@ function AS_Overdraft:getAssetValue(farmId)
     if ps ~= nil and ps.placeables ~= nil then
         for _, p in pairs(ps.placeables) do
             if p.ownerFarmId == farmId and p.getSellPrice ~= nil then
-                local ok, sp = pcall(p.getSellPrice, p)
+                local ok, sp = ASCall(p.getSellPrice, p)
                 if ok and type(sp) == "number" and sp > 0 then total = total + sp end
             end
         end
@@ -102,7 +102,7 @@ function AS_Overdraft:getLimit(farmId)
     local c = self.cache[farmId]
     local t = now()
     if c == nil or t - c.time > self.CACHE_MS or t < c.time then
-        local ok, v = pcall(self.getAssetValue, self, farmId)
+        local ok, v = ASCall(self.getAssetValue, self, farmId)
         c = { time = t, value = (ok and v) or 0 }
         self.cache[farmId] = c
     end
@@ -111,7 +111,7 @@ end
 
 local function currentFarmId()
     if g_currentMission ~= nil and g_currentMission.getFarmId ~= nil then
-        local ok, id = pcall(g_currentMission.getFarmId, g_currentMission)
+        local ok, id = ASCall(g_currentMission.getFarmId, g_currentMission)
         if ok then return id end
     end
     return nil
@@ -127,7 +127,7 @@ AS_Overdraft.boost     = 0     -- montant ajouté
 
 local function getFarm(farmId)
     if g_farmManager ~= nil and g_farmManager.getFarmById ~= nil and farmId ~= nil then
-        local ok, farm = pcall(g_farmManager.getFarmById, g_farmManager, farmId)
+        local ok, farm = ASCall(g_farmManager.getFarmById, g_farmManager, farmId)
         if ok then return farm end
     end
     return nil
@@ -179,7 +179,7 @@ function AS_Overdraft:removeBoost()
         -- les affichages du solde (magasin, HUD) reprennent le vrai solde ; (v1.0.3.6) pour
         -- ADS (appelé à chaque image pendant un entretien) seulement si de l'argent a bougé
         if (not self.boostQuiet or self.boostChanged) and g_messageCenter ~= nil and MessageType ~= nil and MessageType.MONEY_CHANGED ~= nil then
-            pcall(g_messageCenter.publish, g_messageCenter, MessageType.MONEY_CHANGED, farm.farmId, farm.money)
+            ASCall(g_messageCenter.publish, g_messageCenter, MessageType.MONEY_CHANGED, farm.farmId, farm.money)
         end
     end
     self.boostFarm, self.boost = nil, 0
@@ -324,7 +324,7 @@ local function payingFarm(kind, ...)
     if kind == "fillable" then
         local _, object = ...
         if type(object) == "table" and object.getOwnerFarmId ~= nil then
-            local ok, id = pcall(object.getOwnerFarmId, object)
+            local ok, id = ASCall(object.getOwnerFarmId, object)
             if ok then return id end
         end
         return nil
@@ -352,12 +352,12 @@ local function payingFarm(kind, ...)
     if kind == "service" then
         local ws = AS.modGlobal("FS25_AdvancedDamageSystem", "ADS_Workshop")
         if type(ws) == "table" and ws.getServiceFarmId ~= nil then
-            local ok, id = pcall(ws.getServiceFarmId, vehicle, nil)
+            local ok, id = ASCall(ws.getServiceFarmId, vehicle, nil)
             if ok and id ~= nil then return id end
         end
     end
     if vehicle.getOwnerFarmId ~= nil then
-        local ok, id = pcall(vehicle.getOwnerFarmId, vehicle)
+        local ok, id = ASCall(vehicle.getOwnerFarmId, vehicle)
         if ok then return id end
     end
     return nil
@@ -450,7 +450,7 @@ function AS_Overdraft:rebindCallbacks()
     end
     local roots = { g_gui, g_shopConfigScreen, g_shopMenu, g_inGameMenu, g_constructionScreen }
     for _, r in pairs(roots) do
-        local ok, err = pcall(walk, r, 0)
+        local ok, err = ASCall(walk, r, 0)
         if not ok then print("[AutoSwitch] Découvert : parcours des écrans : " .. tostring(err)) end
     end
     return count
@@ -544,7 +544,7 @@ local function leaveInstallment(boosted, ...)
             AS_Overdraft.extraBoosts[farm] = nil
             farm.money = farm.money - extra
             if g_messageCenter ~= nil and MessageType ~= nil and MessageType.MONEY_CHANGED ~= nil then
-                pcall(g_messageCenter.publish, g_messageCenter, MessageType.MONEY_CHANGED, farm.farmId, farm.money)
+                ASCall(g_messageCenter.publish, g_messageCenter, MessageType.MONEY_CHANGED, farm.farmId, farm.money)
             end
         end
     end
@@ -610,7 +610,7 @@ end
 function AS_Overdraft:loadMap()
     getMoneyType()
     self.scopeCount = self.scopeCount + self:installScopes()
-    local okT, tradeIn = pcall(self.installTradeIn, self)
+    local okT, tradeIn = ASCall(self.installTradeIn, self)
     if not okT then
         print("[AutoSwitch] Découvert : Trade In : " .. tostring(tradeIn))
         tradeIn = 0
@@ -642,7 +642,7 @@ function AS_Overdraft:update(dt)
     if day > self.lastDay then
         local days = math.min(day - self.lastDay, 365)
         self.lastDay = day
-        local ok, err = pcall(self.chargeInterest, self, days)
+        local ok, err = ASCall(self.chargeInterest, self, days)
         if not ok then print("[AutoSwitch] ERREUR agios : " .. tostring(err)) end
     end
 end

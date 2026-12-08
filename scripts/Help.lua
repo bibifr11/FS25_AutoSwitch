@@ -64,12 +64,12 @@ function AS_Help:load()
     end
     if self:findCategory(hm) ~= nil then return end   -- déjà chargée
     local path = Utils.getFilename("help/helpLine.xml", self.MOD_DIR)
-    local ok, err = pcall(hm.loadFromXML, hm, path)
+    local ok, err = ASCall(hm.loadFromXML, hm, path)
     if not ok then
         log("ERREUR au chargement de l'aide : %s", tostring(err))
         return
     end
-    local ok2, err2 = pcall(self.setIcons, self, hm)
+    local ok2, err2 = ASCall(self.setIcons, self, hm)
     if not ok2 then log("ERREUR icônes de l'aide : %s", tostring(err2)) end
     log("aide chargée (Échap > Aide > %s)", self.MOD_NAME)
 end

@@ -300,12 +300,12 @@ function AS_MudPreset:getSettings()
 end
 
 local function mpFinish(mss)
-    pcall(mss.applyDerivedTargetsAfterLoad, mss)
-    pcall(mss.writeSettings, mss)
-    pcall(mss.refreshMenuStates, mss)
+    ASCall(mss.applyDerivedTargetsAfterLoad, mss)
+    ASCall(mss.writeSettings, mss)
+    ASCall(mss.refreshMenuStates, mss)
     local ev = getMudClass("MudSystemSettingsSyncEvent")
     if ev ~= nil and ev.sendSnapshot ~= nil and mss.collectSnapshot ~= nil then
-        pcall(function() ev.sendSnapshot(mss:collectSnapshot()) end)
+        ASCall(function() ev.sendSnapshot(mss:collectSnapshot()) end)
     end
 end
 
@@ -330,7 +330,7 @@ function AS_MudPreset:setTTDDifficulty(difficulty)
     shared.CONFIG.DIFFICULTY = difficulty
     local ev = ttdGet("TTDGroundDataEvent")
     if ev ~= nil and ev.new ~= nil then
-        pcall(function()
+        ASCall(function()
             local event = ev.new(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, difficulty)
             if g_server ~= nil then
                 g_server:broadcastEvent(event)
@@ -341,7 +341,7 @@ function AS_MudPreset:setTTDDifficulty(difficulty)
     end
     local settings = ttdGet("TTD_Settings")
     if settings ~= nil and settings.updateSettings ~= nil then
-        pcall(settings.updateSettings, settings)
+        ASCall(settings.updateSettings, settings)
     end
     vtpInfo(string.format("[AS_MudPreset] Tractor Terrain Dynamics : difficulté réglée sur \"%s\"", difficulty))
     return true
@@ -358,7 +358,7 @@ function AS_MudPreset:apply()
         local id, value = entry[1], entry[2]
         local item = mss:_getItemById(id)
         if item ~= nil then
-            local ok = pcall(mss.applyOneItemValue, mss, item, value, false)
+            local ok = ASCall(mss.applyOneItemValue, mss, item, value, false)
             if ok then n = n + 1 end
         end
     end

@@ -41,7 +41,7 @@ AS_SpeedHint.state = { lastUpdate = -10000, slipPct = 0 }
 -- Humidité du sol (0..1) telle que la voit MudSystemPhysics ; 2e valeur = sol gelé
 local function shGetWetness(vehicle, fg)
     if fg ~= nil and fg.isHardWinterFrozen ~= nil then
-        local ok, frozen = pcall(fg.isHardWinterFrozen, fg)
+        local ok, frozen = ASCall(fg.isHardWinterFrozen, fg)
         if ok and frozen then return 0, true end
     end
 
@@ -53,7 +53,7 @@ local function shGetWetness(vehicle, fg)
         local env = g_currentMission ~= nil and g_currentMission.environment or nil
         local weather = env ~= nil and env.weather or nil
         if weather ~= nil and weather.getGroundWetness ~= nil then
-            local ok, w = pcall(weather.getGroundWetness, weather)
+            local ok, w = ASCall(weather.getGroundWetness, weather)
             if ok and type(w) == "number" then base = w end
         end
     end
@@ -61,7 +61,7 @@ local function shGetWetness(vehicle, fg)
 
     local flw = getMudClass("FieldLocalWetness")
     if flw ~= nil and flw.enabled == true and flw.getVehicleWetness ~= nil then
-        local ok, w = pcall(flw.getVehicleWetness, flw, vehicle, base, 16)
+        local ok, w = ASCall(flw.getVehicleWetness, flw, vehicle, base, 16)
         if ok and type(w) == "number" then return shClamp(w, 0, 1), false end
     end
     return base, false
@@ -88,13 +88,13 @@ local function shComputeMinSpeed(vehicle, fg, wet, slip01)
     local load = 1.0
     local wls = getMudClass("WheelLoadSystem")
     if wls ~= nil and wls.getVehicleLoadFactor ~= nil then
-        local ok, lf = pcall(wls.getVehicleLoadFactor, wls, vehicle)
+        local ok, lf = ASCall(wls.getVehicleLoadFactor, wls, vehicle)
         if ok and type(lf) == "number" then load = lf end
     end
 
     local best, bestProf, bestEff = nil, nil, 0
     for _, wheel in ipairs(wheels) do
-        local ok, mud, _gt, prof = pcall(fg.getWheelGroundProfile, fg, wheel)
+        local ok, mud, _gt, prof = ASCall(fg.getWheelGroundProfile, fg, wheel)
         if ok and prof ~= nil then
             bestProf = bestProf or prof
             local eff = shClamp((mud or prof.mud or 0) * (prof.wetMul or 1), 0, 1) * wetK
@@ -115,7 +115,7 @@ local function shVehicleMaxKph(vehicle)
     if vehicle.getMotor ~= nil then
         local motor = vehicle:getMotor()
         if motor ~= nil and motor.getMaximumForwardSpeed ~= nil then
-            local ok, ms = pcall(motor.getMaximumForwardSpeed, motor)
+            local ok, ms = ASCall(motor.getMaximumForwardSpeed, motor)
             if ok and type(ms) == "number" and ms > 0 then return ms * 3.6 end
         end
     end
@@ -201,7 +201,7 @@ function AS_SpeedHint:compute(vehicle)
 
     -- limite de travail de l'outil attelé (charrue, semoir...) quand il travaille
     if vehicle.getSpeedLimit ~= nil then
-        local ok, lim, doCheck = pcall(vehicle.getSpeedLimit, vehicle, true)
+        local ok, lim, doCheck = ASCall(vehicle.getSpeedLimit, vehicle, true)
         if ok and doCheck ~= false and type(lim) == "number" and lim > 0 and lim < 200 then
             upper = (upper ~= nil) and math.min(upper, lim) or lim
         end
@@ -256,7 +256,7 @@ function AS_SpeedHint:update(dt)
     end
     if (g_time - self.state.lastUpdate) >= self.UPDATE_MS then
         self.state.lastUpdate = g_time
-        local ok, err = pcall(self.compute, self, vehicle)
+        local ok, err = ASCall(self.compute, self, vehicle)
         if not ok then
             self.state.line1 = nil
             if not self.loggedError then
@@ -268,7 +268,7 @@ function AS_SpeedHint:update(dt)
     -- (v1.0.0.35) patinage de chaque roue, lissé, pour l'icône du tracteur
     if (g_time - (self.state.lastWheelUpdate or -10000)) >= self.WHEEL_UPDATE_MS then
         self.state.lastWheelUpdate = g_time
-        local ok, slips = pcall(getWheelSlips, vehicle)
+        local ok, slips = ASCall(getWheelSlips, vehicle)
         local ws = self.state.wheelSlip
         if ws == nil or self.state.wheelVehicle ~= vehicle then
             ws = {}
@@ -305,7 +305,7 @@ end
 function AS_SpeedHint:getIconOverlay()
     if self.iconOverlay == nil and not self.iconFailed then
         local path = Utils.getFilename("hud/vtpas_slip.dds", AS_MOD_DIR)
-        local ok, ov = pcall(createImageOverlay, path)
+        local ok, ov = ASCall(createImageOverlay, path)
         if ok and ov ~= nil and ov ~= 0 then
             self.iconOverlay = ov
         else
@@ -328,7 +328,7 @@ function AS_SpeedHint:getDriveOverlay(k, kind)
     local ov = self.driveOverlays[key]
     if ov == nil then
         local path = Utils.getFilename(string.format(set[1], k), AS_MOD_DIR)
-        local ok, o = pcall(createImageOverlay, path)
+        local ok, o = ASCall(createImageOverlay, path)
         if ok and o ~= nil and o ~= 0 then
             ov = o
         else
@@ -411,11 +411,11 @@ local function shVtpPressures(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_variableTirePressure or nil
     if spec == nil or spec.isConfigEnabled ~= true then return nil end
     if vehicle.vtpIsEnabledForCurrentWheelConfig ~= nil then
-        local ok, en = pcall(vehicle.vtpIsEnabledForCurrentWheelConfig, vehicle)
+        local ok, en = ASCall(vehicle.vtpIsEnabledForCurrentWheelConfig, vehicle)
         if ok and en == false then return nil end
     end
-    local okF, f, fInfl = pcall(shVtpAxleBar, spec, "front")
-    local okR, r, rInfl = pcall(shVtpAxleBar, spec, "rear")
+    local okF, f, fInfl = ASCall(shVtpAxleBar, spec, "front")
+    local okR, r, rInfl = ASCall(shVtpAxleBar, spec, "rear")
     if not okF or not okR or type(f) ~= "number" or type(r) ~= "number" then return nil end
     return f, r, fInfl == true, rInfl == true
 end
@@ -428,7 +428,7 @@ function AS_SpeedHint:getTireOverlay(inflated)
     local ov = self.tireOverlays[key]
     if ov == nil then
         local path = Utils.getFilename(SH_TIRE_ICONS[key], AS_MOD_DIR)
-        local ok, o = pcall(createImageOverlay, path)
+        local ok, o = ASCall(createImageOverlay, path)
         if ok and o ~= nil and o ~= 0 then
             ov = o
         else
@@ -455,9 +455,9 @@ function AS_SpeedHint:getEvParkOverlay()
         if mod ~= nil and mod.modDir ~= nil then path = mod.modDir .. "resources/HUD.dds" end
     end
     if path == nil then return nil end
-    local ok, o = pcall(createImageOverlay, path)
+    local ok, o = ASCall(createImageOverlay, path)
     if ok and o ~= nil and o ~= 0 then
-        local okUv = pcall(function() setOverlayUVs(o, unpack(GuiUtils.getUVs(SH_EV_PARK_UV))) end)
+        local okUv = ASCall(function() setOverlayUVs(o, unpack(GuiUtils.getUVs(SH_EV_PARK_UV))) end)
         if not okUv then print("[AS_SpeedHint] frein de parking EV : UV non appliqués") end
         self.evParkOverlay = o
         print("[AS_SpeedHint] icône frein de parking EV chargée : " .. tostring(path))
@@ -593,7 +593,7 @@ function AS_SpeedHint:draw()
         -- (v1.0.3.0) pneus des outils attelés derrière : sous le tracteur, qui monte d'autant
         local toolH = 0
         if AS_TireLife ~= nil and AS_TireLife.rearToolsHeight ~= nil then
-            local okH, h = pcall(AS_TireLife.rearToolsHeight, AS_TireLife, vehicle, py)
+            local okH, h = ASCall(AS_TireLife.rearToolsHeight, AS_TireLife, vehicle, py)
             if okH and type(h) == "number" then toolH = h end
         end
         -- (08/11) pressions VTP : « Av » au-dessus du tracteur, « Ar » en dessous
@@ -677,7 +677,7 @@ function AS_SpeedHint:draw()
         if AS_TireLife ~= nil and AS_TireLife.drawIconWear ~= nil then
             local fy, ry = 55, 195
             if kind == "combine" then fy, ry = 73, 207 elseif kind == "forage" then fy, ry = 70, 212 end
-            local ok, err = pcall(AS_TireLife.drawIconWear, AS_TireLife, vehicle, iconX, iconW, iconH,
+            local ok, err = ASCall(AS_TireLife.drawIconWear, AS_TireLife, vehicle, iconX, iconW, iconH,
                 { by + iconH * (1 - fy / 256), by + iconH * (1 - ry / 256) }, pxw, py, labelW, pctSize)
             if not ok and not self.loggedWearError then
                 self.loggedWearError = true
@@ -686,7 +686,7 @@ function AS_SpeedHint:draw()
         end
         -- (v1.0.3.0) pneus des outils et remorques attelés derrière, sous le bloc
         if toolH > 0 and AS_TireLife ~= nil and AS_TireLife.drawRearTools ~= nil then
-            local ok, err = pcall(AS_TireLife.drawRearTools, AS_TireLife, vehicle, bx, toolY, blockW,
+            local ok, err = ASCall(AS_TireLife.drawRearTools, AS_TireLife, vehicle, bx, toolY, blockW,
                 labelW, iconW, pxw, py, pctSize)
             if not ok and not self.loggedToolError then
                 self.loggedToolError = true

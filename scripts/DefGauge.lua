@@ -51,7 +51,7 @@ end
 
 local function getLevel(vehicle)
     if vehicle == nil or AS_DefGauge.readLevel == nil then return nil, nil end
-    local ok, lvl, cap = pcall(AS_DefGauge.readLevel, vehicle)
+    local ok, lvl, cap = ASCall(AS_DefGauge.readLevel, vehicle)
     if not ok or lvl == nil or cap == nil or cap <= 0 then return nil, nil end
     return lvl, cap
 end
@@ -60,7 +60,7 @@ local function getIcon(display)
     if AS_DefGauge.icon == nil and not AS_DefGauge.iconTried then
         AS_DefGauge.iconTried = true
         if g_overlayManager ~= nil then
-            local ok, ov = pcall(g_overlayManager.createOverlay, g_overlayManager, AS_DefGauge.ICON_SLICE, 0, 0, 0, 0)
+            local ok, ov = ASCall(g_overlayManager.createOverlay, g_overlayManager, AS_DefGauge.ICON_SLICE, 0, 0, 0, 0)
             if ok and ov ~= nil then AS_DefGauge.icon = ov end
         end
     end
@@ -126,14 +126,14 @@ if SpeedMeterDisplay ~= nil and type(SpeedMeterDisplay.draw) == "function" then
         local oldSection, oldScale = self.sectionOffsetX, self.fuelBarScaleWidth
         self.sectionOffsetX = oldSection - secW
         self.fuelBarScaleWidth = oldScale + scaleW
-        local ok, r1, r2 = pcall(origDraw, self, ...)
+        local ok, r1, r2 = ASCall(origDraw, self, ...)
         self.sectionOffsetX, self.fuelBarScaleWidth = oldSection, oldScale
         if not ok then error(r1) end
 
         local posX, posY = self:getPosition()
         local x = posX + oldSection + (self.fuelOffsetX or -secW)
         local y = posY + (self.sectionOffsetY or 0) + (self.fuelOffsetY or 0)
-        pcall(drawGauge, self, x, y, lvl, cap)
+        ASCall(drawGauge, self, x, y, lvl, cap)
         return r1, r2
     end
 end

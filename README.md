@@ -7,7 +7,7 @@
 
 # FS25 AutoSwitch
 
-**Version 1.0.9.2** · Farming Simulator 25 · Auteur : Fabien · FR / EN / DE
+**Version 1.1.0.6** · Farming Simulator 25 · Auteur : Fabien · FR / EN / DE
 
 ### Nouveautés 1.0.3.6 à 1.0.3.9
 - Pressions VTP en direct : « Av » au-dessus du tracteur, « Ar » en dessous.
@@ -71,7 +71,9 @@ Objectif de ce mod : rendre le jeu plus facile, plus complet et plus performant 
 
 Les jumelées doivent exister dans la **même marque de pneus** que ceux du tracteur. Changement de roues : **solo uniquement**.
 
-## Mods requis
+## Mods conseillés
+
+Plus aucun mod n'est obligatoire : les mods ci-dessous sont conseillés pour une meilleure expérience. Sans eux (absents ou pas activés), les fonctions liées sont coupées et leurs réglages masqués.
 
 - [Variable Tire Pressure](https://www.farming-simulator.com/mod.php?mod_id=347991&title=fs2025) : version 1.0.0.13 minimum
 - [Enhanced Vehicle](https://github.com/ZhooL/FS25_EnhancedVehicle/releases) : version 1.1.7.1 minimum
@@ -92,7 +94,7 @@ AutoSwitch fait partie d'un ensemble réaliste global : ces mods sont prévus, a
 
 1. Télécharger `FS25_AutoSwitch.zip` dans la section **Releases**.
 2. Le copier **sans le dézipper** dans `Documents/My Games/FarmingSimulator2025/mods`.
-3. L'activer avec les mods requis. Réglages : onglet **AUTOSWITCH** dans les **Paramètres**.
+3. L'activer avec les mods conseillés. Réglages : onglet **AUTOSWITCH** dans les **Paramètres**.
 
 ## Limites connues
 
@@ -101,9 +103,13 @@ AutoSwitch fait partie d'un ensemble réaliste global : ces mods sont prévus, a
 
 ---
 
+## Remerciements
+
+Merci à Paul pour son analyse du faux patinage sur la Krone Big X 1180.
+
 ## English
 
-**Version 1.0.9.2** · Farming Simulator 25 · Author: Fabien · FR / EN / DE
+**Version 1.1.0.6** · Farming Simulator 25 · Author: Fabien · FR / EN / DE
 
 ### What's new 1.0.3.6 to 1.0.3.9
 - Live VTP pressures: "Fr" above the tractor, "Re" below.
@@ -163,7 +169,9 @@ Goal of this mod: make the game easier, more complete and better performing!
 
 Dual wheels must exist in the **same tire brand** as the tractor's tires. Wheel change: **single-player only**.
 
-### Required mods
+### Recommended mods
+
+No mod is required anymore: the mods below are recommended for the best experience. Without them (missing or not enabled), related features turn off and their settings are hidden.
 
 - [Variable Tire Pressure](https://www.farming-simulator.com/mod.php?mod_id=347991&title=fs2025) : version 1.0.0.13 minimum
 - [Enhanced Vehicle](https://github.com/ZhooL/FS25_EnhancedVehicle/releases) : version 1.1.7.1 minimum
@@ -184,7 +192,7 @@ AutoSwitch is part of a global realistic pack: these mods are expected, at least
 
 1. Download `FS25_AutoSwitch.zip` from the **Releases** section.
 2. Copy it **without unzipping** into `Documents/My Games/FarmingSimulator2025/mods`.
-3. Enable it together with the required mods. Settings: **AUTOSWITCH** tab in the **Settings**.
+3. Enable it together with the recommended mods. Settings: **AUTOSWITCH** tab in the **Settings**.
 
 ### Known limitations
 
@@ -192,6 +200,10 @@ AutoSwitch is part of a global realistic pack: these mods are expected, at least
 - A tractor without a dual-wheel configuration in its file cannot receive dual wheels.
 
 ---
+
+### Thanks
+
+Thanks to Paul for his analysis of the false slip on the Krone Big X 1180.
 
 ## Licence / License
 

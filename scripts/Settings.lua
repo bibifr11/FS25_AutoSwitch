@@ -115,7 +115,7 @@ local function getSettingsDir()
 end
 
 function AS_Settings:save()
-    local ok, err = pcall(function()
+    local ok, err = ASCall(function()
         createFolder(getUserProfileAppPath() .. "modSettings/")
         createFolder(getSettingsDir())
         local xml = createXMLFile("vtpAutoSwitchSettings", getSettingsDir() .. "settings.xml", "vtpAutoSwitch")
@@ -199,7 +199,7 @@ function AS_Settings:save()
 end
 
 function AS_Settings:load()
-    local ok, err = pcall(function()
+    local ok, err = ASCall(function()
         local path = getSettingsDir() .. "settings.xml"
         if fileExists(path) then
             local xml = loadXMLFile("vtpAutoSwitchSettings", path)
@@ -476,7 +476,7 @@ function AS_Settings:setDriveManual(manual)
     self:apply()
     self:save()
     local o = self.options
-    if o.diffMode ~= nil then pcall(o.diffMode.setState, o.diffMode, self.driveManual and 2 or 1) end
+    if o.diffMode ~= nil then ASCall(o.diffMode.setState, o.diffMode, self.driveManual and 2 or 1) end
 end
 
 function AS_Settings:onAutoOnHelperChanged(state, element)
@@ -894,9 +894,9 @@ end
 
 local function setElementText(el, text)
     if el == nil then return end
-    if el.setText ~= nil and pcall(el.setText, el, text) then return end
+    if el.setText ~= nil and ASCall(el.setText, el, text) then return end
     local t = findFirst(el, function(c) return c.isa ~= nil and c:isa(TextElement) end)
-    if t ~= nil then pcall(t.setText, t, text) end
+    if t ~= nil then ASCall(t.setText, t, text) end
 end
 
 -- (v1.0.0.97) page chargée depuis gui/AS_SettingsPage.xml (vraie ScrollingLayout du jeu,
@@ -938,7 +938,7 @@ function AS_Settings:createTab(frame)
     local name = "AS_SettingsPage"
     if g_gui.guis ~= nil then g_gui.guis[name] = nil end
     local ctrl = AS_SettingsPage.new()
-    local ok, err = pcall(g_gui.loadGui, g_gui, xml, name, ctrl)
+    local ok, err = ASCall(g_gui.loadGui, g_gui, xml, name, ctrl)
     if not ok then
         print("[AS_Settings] chargement de la page impossible : " .. tostring(err))
         return nil
@@ -981,14 +981,14 @@ function AS_Settings:createTab(frame)
         local texts = {}
         for i, t in ipairs(paging.texts) do texts[i] = t end
         texts[#texts + 1] = tostring(nr)
-        pcall(paging.setTexts, paging, texts)
+        ASCall(paging.setTexts, paging, texts)
         return #texts
     end
     self.tabPage, self.tabIndex = page, pageNr
     ensureState()
     if box.invalidateLayout ~= nil then box:invalidateLayout() end
     if paging ~= nil and paging.setSize ~= nil and box.maxFlowSize ~= nil and g_pixelSizeScaledX ~= nil then
-        pcall(paging.setSize, paging, box.maxFlowSize + 140 * g_pixelSizeScaledX)
+        ASCall(paging.setSize, paging, box.maxFlowSize + 140 * g_pixelSizeScaledX)
     end
     frame:updateAbsolutePosition()
 
@@ -1009,7 +1009,7 @@ function AS_Settings:createTab(frame)
         if mt ~= nil and type(mt.__index) == "table" then targets[#targets + 1] = mt.__index end
         for _, t in ipairs(targets) do
             if type(t.texts) == "table" then t.texts["vtpas_tabTitle"] = title end
-            if t.setText ~= nil then pcall(t.setText, t, "vtpas_tabTitle", title) end
+            if t.setText ~= nil then ASCall(t.setText, t, "vtpas_tabTitle", title) end
         end
     end
 
@@ -1017,7 +1017,7 @@ function AS_Settings:createTab(frame)
     tab.target = nil
     tab.onClickCallback = function()
         local state = ensureState()
-        if state ~= nil then pcall(paging.setState, paging, state, true) end
+        if state ~= nil then ASCall(paging.setState, paging, state, true) end
     end
 
     -- changement de page : la barre de défilement suit notre liste
@@ -1031,12 +1031,12 @@ function AS_Settings:createTab(frame)
     end
     if FocusManager ~= nil and FocusManager.loadElementFromCustomValues ~= nil then
         local currentGui = FocusManager.currentGui
-        if frame.name ~= nil then pcall(FocusManager.setGui, FocusManager, frame.name) end
-        pcall(FocusManager.removeElement, FocusManager, page)
-        pcall(FocusManager.removeElement, FocusManager, tab)
-        pcall(FocusManager.loadElementFromCustomValues, FocusManager, page)
-        pcall(FocusManager.loadElementFromCustomValues, FocusManager, tab)
-        if currentGui ~= nil then pcall(FocusManager.setGui, FocusManager, currentGui) end
+        if frame.name ~= nil then ASCall(FocusManager.setGui, FocusManager, frame.name) end
+        ASCall(FocusManager.removeElement, FocusManager, page)
+        ASCall(FocusManager.removeElement, FocusManager, tab)
+        ASCall(FocusManager.loadElementFromCustomValues, FocusManager, page)
+        ASCall(FocusManager.loadElementFromCustomValues, FocusManager, tab)
+        if currentGui ~= nil then ASCall(FocusManager.setGui, FocusManager, currentGui) end
     end
     self.tabPage, self.tabButton, self.tabIndex, self.tabLayout = page, tab, pageNr, layout
     self.ensureTabState = ensureState
@@ -1135,7 +1135,7 @@ AS_Settings.LOG_LIST = {
 }
 
 local function isFr()
-    local ok, t = pcall(L, "vtpas_off")
+    local ok, t = ASCall(L, "vtpas_off")
     return ok and t == "Désactivé"
 end
 
@@ -1225,15 +1225,15 @@ function AS_Settings:addRequiredMods(layout, template, headerTemplate)
             if row ~= nil and row.elements ~= nil then
                 for _, c in ipairs(row.elements) do
                     if c.isa ~= nil and c:isa(TextElement) and c.setTextColor ~= nil then
-                        pcall(c.setTextColor, c, r, g, b, 1)
+                        ASCall(c.setTextColor, c, r, g, b, 1)
                         break
                     end
                 end
             end
             if option.textElement ~= nil and option.textElement.setTextColor ~= nil then
-                pcall(option.textElement.setTextColor, option.textElement, r, g, b, 1)
+                ASCall(option.textElement.setTextColor, option.textElement, r, g, b, 1)
             end
-            if option.setDisabled ~= nil then pcall(option.setDisabled, option, false) end
+            if option.setDisabled ~= nil then ASCall(option.setDisabled, option, false) end
         end
     end
 end
@@ -1266,7 +1266,7 @@ function AS_Settings:buildUI(frame)
             break
         end
     end
-    local okTab, tabLayout = pcall(self.createTab, self, frame)
+    local okTab, tabLayout = ASCall(self.createTab, self, frame)
     if not okTab then sprint("ERREUR onglet : %s", tostring(tabLayout)) end
     local layout = (okTab and tabLayout) or srcLayout
     if layout == srcLayout then
@@ -1726,10 +1726,10 @@ function AS_Settings:buildUI(frame)
     })
 
     if layout ~= srcLayout then
-        local okHide, errHide = pcall(self.hideCutRows, self, layout)
+        local okHide, errHide = ASCall(self.hideCutRows, self, layout)
         if not okHide then sprint("ERREUR masquage : %s", tostring(errHide)) end
         self:addRequiredMods(layout, template, headerTemplate)
-        local ok, err = pcall(self.addLogRows, self, layout, template, headerTemplate)
+        local ok, err = ASCall(self.addLogRows, self, layout, template, headerTemplate)
         if not ok then sprint("ERREUR logs : %s", tostring(err)) end
     end
 
@@ -1789,12 +1789,12 @@ end
 
 function AS_Settings:onSettingsFrameOpen(frame)
     if not self.built then
-        local ok, err = pcall(self.buildUI, self, frame)
+        local ok, err = ASCall(self.buildUI, self, frame)
         if not ok then sprint("ERREUR menu : %s", tostring(err)) end
     else
         self:refreshStates()
     end
-    pcall(self.syncTab, self, frame)
+    ASCall(self.syncTab, self, frame)
 end
 
 -- (04/11) onglet créé dès le début de la partie, avant la 1re ouverture des Paramètres :
@@ -1806,7 +1806,7 @@ local function findSettingsFrame()
     if menu.pageSettings ~= nil then return menu.pageSettings end
     for _, v in pairs(menu) do
         if type(v) == "table" and v.isa ~= nil and v.subCategoryPaging ~= nil then
-            local ok, is = pcall(v.isa, v, InGameMenuSettingsFrame)
+            local ok, is = ASCall(v.isa, v, InGameMenuSettingsFrame)
             if ok and is then return v end
         end
     end
@@ -1823,7 +1823,7 @@ function AS_Settings:update(dt)
         print("[AS_Settings] page Paramètres introuvable au démarrage : onglet créé à la 1re ouverture")
         return
     end
-    local ok, err = pcall(self.buildUI, self, frame)
+    local ok, err = ASCall(self.buildUI, self, frame)
     if not ok then sprint("ERREUR menu : %s", tostring(err)) end
 end
 
@@ -1851,11 +1851,11 @@ function AS_Settings:loadMap()
     -- (perf 07/11) onglet construit dès l'écran de chargement (0,9 s, invisible ici) ; sans page Paramètres
     -- prête à ce moment, update() le fait à la 1re image comme avant
     if not self.built and AS_ModCheck ~= nil and g_currentMission ~= nil and g_modIsLoaded ~= nil then
-        if not AS_ModCheck.done then pcall(AS_ModCheck.update, AS_ModCheck, 0) end
+        if not AS_ModCheck.done then ASCall(AS_ModCheck.update, AS_ModCheck, 0) end
         local frame = findSettingsFrame()
         if frame ~= nil and AS_ModCheck.done then
             self.earlyTried = true
-            local ok, err = pcall(self.buildUI, self, frame)
+            local ok, err = ASCall(self.buildUI, self, frame)
             if not ok then sprint("ERREUR menu : %s", tostring(err)) end
         end
     end
@@ -1871,7 +1871,7 @@ if InGameMenuSettingsFrame ~= nil and InGameMenuSettingsFrame.onFrameOpen ~= nil
     end)
     if InGameMenuSettingsFrame.updateSubCategoryPages ~= nil then
         InGameMenuSettingsFrame.updateSubCategoryPages = Utils.appendedFunction(InGameMenuSettingsFrame.updateSubCategoryPages, function(frame)
-            pcall(AS_Settings.syncTab, AS_Settings, frame)
+            ASCall(AS_Settings.syncTab, AS_Settings, frame)
         end)
     end
 else

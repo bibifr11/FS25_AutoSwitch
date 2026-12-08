@@ -52,11 +52,11 @@ end
 local function updatePhysics(self, superFunc, brakeForce, torque)
     local bf = self.brakeFactor
     if bf ~= nil and bf <= 0 then
-        local ok, extra = pcall(mudExtra, self)
+        local ok, extra = ASCall(mudExtra, self)
         if ok and extra ~= nil and extra > 0 then
             -- MSP passe (brakeForce + extra) plus loin : on ne laisse passer que extra
             self.brakeFactor = extra / ((brakeForce or 0) + extra)
-            local okCall, err = pcall(superFunc, self, brakeForce, torque)
+            local okCall, err = ASCall(superFunc, self, brakeForce, torque)
             self.brakeFactor = bf
             if not okCall then error(err) end
             return

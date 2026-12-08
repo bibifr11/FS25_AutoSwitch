@@ -139,7 +139,7 @@ function AS_TireTracksSave:hook(sys)
     end
     sys.addTrackPoint = function(s, index, ...)
         if not mod.replaying then
-            pcall(mod.record, mod, index, ...)
+            ASCall(mod.record, mod, index, ...)
         end
         return origAdd(s, index, ...)
     end
@@ -281,14 +281,14 @@ function AS_TireTracksSave:update(dt)
     if self.restoreState == nil then
         self.timer = self.timer + (dt or 0)
         if self.timer < self.RESTORE_DELAY then return end
-        local ok, err = pcall(self.startRestore, self, sys)
+        local ok, err = ASCall(self.startRestore, self, sys)
         if not ok then
             print("[AS_TireTracksSave] ERREUR chargement : " .. tostring(err))
             self.restoreState = "done"
             return
         end
     end
-    local ok, err = pcall(self.stepRestore, self, sys)
+    local ok, err = ASCall(self.stepRestore, self, sys)
     if not ok then
         self.replaying = false
         self.restoreState = "done"
@@ -307,7 +307,7 @@ end
 -- écriture au moment où le jeu sauvegarde la partie
 if FSCareerMissionInfo ~= nil and FSCareerMissionInfo.saveToXMLFile ~= nil then
     FSCareerMissionInfo.saveToXMLFile = Utils.appendedFunction(FSCareerMissionInfo.saveToXMLFile, function()
-        local ok, err = pcall(AS_TireTracksSave.save, AS_TireTracksSave)
+        local ok, err = ASCall(AS_TireTracksSave.save, AS_TireTracksSave)
         if not ok then print("[AS_TireTracksSave] ERREUR sauvegarde : " .. tostring(err)) end
     end)
 end

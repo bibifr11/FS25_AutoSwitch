@@ -113,7 +113,7 @@ function AS_LightRange:processVehicle(vehicle)
             walk(comp.node, beams)
         end
     end
-    local ok, kinds = pcall(vehicleKinds, vehicle)
+    local ok, kinds = ASCall(vehicleKinds, vehicle)
     if not ok then
         log("ERREUR types de feux de %s : %s", tostring(vehicle.getName and vehicle:getName()), tostring(kinds))
         kinds = {}
@@ -149,7 +149,7 @@ function AS_LightRange:scan()
     end
     for _, vehicle in pairs(getVehicles()) do
         if not vehicle.isDeleted and self.done[vehicle] == nil then
-            pcall(self.processVehicle, self, vehicle)
+            ASCall(self.processVehicle, self, vehicle)
         end
     end
 end
@@ -233,12 +233,12 @@ function AS_LightRange:update(dt)
     self.beamTimer = self.beamTimer + (dt or 0)
     if self.beamTimer >= self.BEAM_MS then
         self.beamTimer = 0
-        pcall(self.updateBeams, self)
+        ASCall(self.updateBeams, self)
     end
     self.timer = self.timer + (dt or 0)
     if self.timer < self.SCAN_MS then return end
     self.timer = 0
-    pcall(self.scan, self)
+    ASCall(self.scan, self)
     -- nouveaux véhicules trouvés : leurs phares renforcés dès l'image suivante
     self.beamTimer = self.BEAM_MS
 end

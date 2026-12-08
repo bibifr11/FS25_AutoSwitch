@@ -43,7 +43,7 @@ local function isFrench()
     if frenchCache ~= nil then return frenchCache end
     local french, known = false, false
     if getLanguage ~= nil and getLanguageCode ~= nil then
-        local ok, code = pcall(function() return getLanguageCode(getLanguage()) end)
+        local ok, code = ASCall(function() return getLanguageCode(getLanguage()) end)
         if ok and type(code) == "string" then
             known = true
             french = code:lower():sub(1, 2) == "fr"
@@ -54,7 +54,7 @@ local function isFrench()
         french = g_languageShortName == "fr"
     end
     if not french and g_i18n ~= nil and g_i18n.getText ~= nil then
-        local ok, t = pcall(g_i18n.getText, g_i18n, "ui_yes")
+        local ok, t = ASCall(g_i18n.getText, g_i18n, "ui_yes")
         if ok and type(t) == "string" and not t:find("Missing") then
             known = true
             french = t == "Oui"
@@ -96,7 +96,7 @@ end
 
 local function periodName(period)
     if g_i18n ~= nil and g_i18n.formatPeriod ~= nil then
-        local ok, s = pcall(g_i18n.formatPeriod, g_i18n, period, false)
+        local ok, s = ASCall(g_i18n.formatPeriod, g_i18n, period, false)
         if ok and type(s) == "string" and s ~= "" then return s end
     end
     return T("Mois ", "Month ") .. tostring(period)
@@ -120,7 +120,7 @@ end
 
 local function fmtMoney(v)
     if g_i18n ~= nil and g_i18n.formatMoney ~= nil then
-        local ok, s = pcall(g_i18n.formatMoney, g_i18n, v or 0, 0, true, true)
+        local ok, s = ASCall(g_i18n.formatMoney, g_i18n, v or 0, 0, true, true)
         if ok and type(s) == "string" then return s end
     end
     return string.format("%d €", math.floor((v or 0) + 0.5))
@@ -134,7 +134,7 @@ end
 
 local function currentFarmId()
     if g_currentMission ~= nil and g_currentMission.getFarmId ~= nil then
-        local ok, id = pcall(g_currentMission.getFarmId, g_currentMission)
+        local ok, id = ASCall(g_currentMission.getFarmId, g_currentMission)
         if ok and id ~= nil then return id end
     end
     return 1
@@ -192,7 +192,7 @@ end
 local function stationName(station)
     local p = station.owningPlaceable
     if p ~= nil and p.getName ~= nil then
-        local ok, n = pcall(p.getName, p)
+        local ok, n = ASCall(p.getName, p)
         if ok and type(n) == "string" and n ~= "" then return n end
     end
     return station.stationName or "?"
@@ -217,13 +217,13 @@ if SellingStation ~= nil and SellingStation.sellFillType ~= nil then
         function(self, superFunc, farmId, fillDelta, fillTypeIndex, ...)
             local before = farmMoney(farmId)
             local name = nil
-            local okBegin, errBegin = pcall(function()
+            local okBegin, errBegin = ASCall(function()
                 name = stationName(self)
                 if AS_CoopPay ~= nil then AS_CoopPay:beginSale(farmId, name) end
             end)
             if not okBegin then print("[AS_Register] erreur coopérative : " .. tostring(errBegin)) end
             local moved = superFunc(self, farmId, fillDelta, fillTypeIndex, ...)
-            local ok, err = pcall(function()
+            local ok, err = ASCall(function()
                 local after = farmMoney(farmId)
                 local money = (before ~= nil and after ~= nil) and (after - before) or 0
                 -- (v1.0.0.81) coopérative : argent retenu jusqu'à la fin du mois
@@ -325,13 +325,13 @@ end
 
 if FSCareerMissionInfo ~= nil and FSCareerMissionInfo.saveToXMLFile ~= nil then
     FSCareerMissionInfo.saveToXMLFile = Utils.appendedFunction(FSCareerMissionInfo.saveToXMLFile, function()
-        local ok, err = pcall(AS_Register.save, AS_Register)
+        local ok, err = ASCall(AS_Register.save, AS_Register)
         if not ok then print("[AS_Register] ERREUR sauvegarde : " .. tostring(err)) end
     end)
 end
 
 function AS_Register:loadMap()
-    local ok, err = pcall(self.load, self)
+    local ok, err = ASCall(self.load, self)
     if not ok then print("[AS_Register] ERREUR chargement : " .. tostring(err)) end
 end
 
@@ -354,7 +354,7 @@ local C = {
 local function uiScale()
     local s = 1
     if g_gameSettings ~= nil and g_gameSettings.getValue ~= nil then
-        local ok, v = pcall(g_gameSettings.getValue, g_gameSettings, "uiScale")
+        local ok, v = ASCall(g_gameSettings.getValue, g_gameSettings, "uiScale")
         if ok and type(v) == "number" and v > 0 then s = v end
     end
     return s
@@ -441,7 +441,7 @@ end
 function AS_Register:draw()
     if not self.isOpen or g_currentMission == nil then return end
     if g_gui ~= nil and g_gui.getIsGuiVisible ~= nil and g_gui:getIsGuiVisible() then return end
-    local ok, err = pcall(self.drawPanel, self)
+    local ok, err = ASCall(self.drawPanel, self)
     if not ok and not self.loggedDrawError then
         self.loggedDrawError = true
         print("[AS_Register] erreur d'affichage : " .. tostring(err))
@@ -609,9 +609,9 @@ function AS_Register:setOpen(open)
         if AS_Weather ~= nil and AS_Weather.isOpen then AS_Weather:setOpen(false) end
         if AS_Fields ~= nil and AS_Fields.isOpen then AS_Fields:setOpen(false) end
         self.cursorBefore = g_inputBinding.getShowMouseCursor ~= nil and g_inputBinding:getShowMouseCursor() == true
-        if not self.cursorBefore then pcall(g_inputBinding.setShowMouseCursor, g_inputBinding, true) end
+        if not self.cursorBefore then ASCall(g_inputBinding.setShowMouseCursor, g_inputBinding, true) end
     elseif self.cursorBefore == false then
-        pcall(g_inputBinding.setShowMouseCursor, g_inputBinding, false)
+        ASCall(g_inputBinding.setShowMouseCursor, g_inputBinding, false)
     end
 end
 

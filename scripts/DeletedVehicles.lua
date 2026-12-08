@@ -27,7 +27,7 @@ if IngameMap ~= nil and IngameMap.drawHotspot ~= nil then
     IngameMap.drawHotspot = Utils.overwrittenFunction(IngameMap.drawHotspot, function(self, superFunc, hotspot, ...)
         if type(hotspot) == "table" and hotspot.vehicle ~= nil and isGone(hotspot.vehicle) then
             if g_currentMission ~= nil and g_currentMission.removeMapHotspot ~= nil then
-                pcall(g_currentMission.removeMapHotspot, g_currentMission, hotspot)
+                ASCall(g_currentMission.removeMapHotspot, g_currentMission, hotspot)
             end
             hotspot.vehicle = nil
             if not AS_DeletedVehicles.loggedHotspot then

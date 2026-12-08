@@ -103,10 +103,10 @@ local function setDiffs(vehicle, locked)
 
     local ev = getEvClass()
     if ev ~= nil and ev.updateDiffs ~= nil then
-        pcall(ev.updateDiffs, vehicle)
+        ASCall(ev.updateDiffs, vehicle)
     end
     if vehicle.raiseDirtyFlags ~= nil and vehicle.vehicleDirtyFlag ~= nil then
-        pcall(vehicle.raiseDirtyFlags, vehicle, vehicle.vehicleDirtyFlag)
+        ASCall(vehicle.raiseDirtyFlags, vehicle, vehicle.vehicleDirtyFlag)
     end
     return true
 end
@@ -117,7 +117,7 @@ local function setAxle(vehicle, idx, locked)
     if vd == nil or vd.want == nil then return false end
     vd.want[idx] = asState(vd.want[idx], locked)
     if vehicle.raiseDirtyFlags ~= nil and vehicle.vehicleDirtyFlag ~= nil then
-        pcall(vehicle.raiseDirtyFlags, vehicle, vehicle.vehicleDirtyFlag)
+        ASCall(vehicle.raiseDirtyFlags, vehicle, vehicle.vehicleDirtyFlag)
     end
     return true
 end
@@ -149,7 +149,7 @@ local function setDriveMode(vehicle, mode)
     if vd.want[3] == mode then return true end
     vd.want[3] = mode
     if vehicle.raiseDirtyFlags ~= nil and vehicle.vehicleDirtyFlag ~= nil then
-        pcall(vehicle.raiseDirtyFlags, vehicle, vehicle.vehicleDirtyFlag)
+        ASCall(vehicle.raiseDirtyFlags, vehicle, vehicle.vehicleDirtyFlag)
     end
     return true
 end
@@ -162,7 +162,7 @@ local function isPlowLowered(vehicle, depth)
         local obj = impl.object
         if obj ~= nil then
             if obj.spec_plow ~= nil and obj.getIsLowered ~= nil then
-                local ok, lowered = pcall(obj.getIsLowered, obj, false)
+                local ok, lowered = ASCall(obj.getIsLowered, obj, false)
                 if ok and lowered then return true end
             end
             if isPlowLowered(obj, depth + 1) then return true end
@@ -223,7 +223,7 @@ function AS_Diff:resetLoadedDiffs(dt)
                     vd.want[1] = asState(vd.want[1], false)
                     vd.want[2] = asState(vd.want[2], false)
                     if vehicle.raiseDirtyFlags ~= nil and vehicle.vehicleDirtyFlag ~= nil then
-                        pcall(vehicle.raiseDirtyFlags, vehicle, vehicle.vehicleDirtyFlag)
+                        ASCall(vehicle.raiseDirtyFlags, vehicle, vehicle.vehicleDirtyFlag)
                     end
                     vtpInfo(string.format("[AS_Diff] %s : différentiels débloqués au démarrage", vehicle:getName()))
                 end
@@ -256,7 +256,7 @@ function AS_Diff:update(dt)
             if not four and isLockedValue(vd.want[2]) then
                 vd.want[2] = asState(vd.want[2], false)
                 if vehicle.raiseDirtyFlags ~= nil and vehicle.vehicleDirtyFlag ~= nil then
-                    pcall(vehicle.raiseDirtyFlags, vehicle, vehicle.vehicleDirtyFlag)
+                    ASCall(vehicle.raiseDirtyFlags, vehicle, vehicle.vehicleDirtyFlag)
                 end
             end
 
@@ -296,7 +296,7 @@ function AS_Diff:update(dt)
                 st.lastZoneCheck = g_time
                 local inField
                 if AS_AdSpeed ~= nil and AS_AdSpeed.detectZone ~= nil then
-                    local ok, zone = pcall(AS_AdSpeed.detectZone, AS_AdSpeed, vehicle)
+                    local ok, zone = ASCall(AS_AdSpeed.detectZone, AS_AdSpeed, vehicle)
                     if ok and zone ~= nil then inField = (zone ~= "road") end
                 else
                     inField = isVehicleInField(vehicle)
@@ -321,7 +321,7 @@ function AS_Diff:update(dt)
                 st.lastRoadCheck = g_time
                 local road = false
                 if AS_AdSpeed ~= nil and AS_AdSpeed.detectZone ~= nil then
-                    local ok, zone = pcall(AS_AdSpeed.detectZone, AS_AdSpeed, vehicle)
+                    local ok, zone = ASCall(AS_AdSpeed.detectZone, AS_AdSpeed, vehicle)
                     road = ok and zone == "road"
                 end
                 if road ~= st.roadCandidate then

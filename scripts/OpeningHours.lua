@@ -86,7 +86,7 @@ end
 
 function AS_Hours:saveList()
     local dir, name = listPath()
-    local ok, err = pcall(function()
+    local ok, err = ASCall(function()
         createFolder(getUserProfileAppPath() .. "modSettings/")
         createFolder(dir)
         local xml = createXMLFile("asHours", dir .. name, "horaires")
@@ -107,7 +107,7 @@ end
 
 local function stationName(station)
     if AS_Register ~= nil and AS_Register.stationName ~= nil then
-        local ok, n = pcall(AS_Register.stationName, station)
+        local ok, n = ASCall(AS_Register.stationName, station)
         if ok and type(n) == "string" then return n end
     end
     return station.stationName or "?"
@@ -133,7 +133,7 @@ end
 function AS_Hours:scanStations()
     local ss = g_currentMission ~= nil and g_currentMission.storageSystem or nil
     if ss == nil or ss.getUnloadingStations == nil then return end
-    local ok, stations = pcall(ss.getUnloadingStations, ss)
+    local ok, stations = ASCall(ss.getUnloadingStations, ss)
     if not ok or type(stations) ~= "table" then return end
     for _, st in pairs(stations) do
         if type(st) == "table" and SellingStation ~= nil and st.isa ~= nil and st:isa(SellingStation) then
@@ -172,7 +172,7 @@ local function hookStation(funcName, closedValue)
         return
     end
     SellingStation[funcName] = Utils.overwrittenFunction(SellingStation[funcName], function(station, superFunc, ...)
-        local ok, closed = pcall(AS_Hours.isStationClosed, AS_Hours, station)
+        local ok, closed = ASCall(AS_Hours.isStationClosed, AS_Hours, station)
         if ok and closed then return closedValue end
         return superFunc(station, ...)
     end)
@@ -195,7 +195,7 @@ function AS_Hours:showShopClosed()
     local text = string.format(L("vtpas_hours_shopClosed", "Le magasin est fermé. Ouvert de %s à %s."),
         hourText(self.SHOP_OPEN), hourText(self.SHOP_CLOSE))
     if InfoDialog ~= nil and InfoDialog.show ~= nil then
-        local ok = pcall(InfoDialog.show, text, nil, nil, DialogElement ~= nil and DialogElement.TYPE_WARNING or nil)
+        local ok = ASCall(InfoDialog.show, text, nil, nil, DialogElement ~= nil and DialogElement.TYPE_WARNING or nil)
         if ok then return end
     end
     if AS.showTimedNotification ~= nil and FSBaseMission ~= nil then
@@ -276,7 +276,7 @@ function AS_Hours:rebindCallbacks()
     end
     local roots = { g_gui, g_shopConfigScreen, g_shopMenu, g_inGameMenu, g_constructionScreen, g_workshopScreen }
     for _, r in pairs(roots) do
-        local ok, err = pcall(walk, r, 0)
+        local ok, err = ASCall(walk, r, 0)
         if not ok then print("[AS_Hours] parcours des écrans : " .. tostring(err)) end
     end
     return count
@@ -298,7 +298,7 @@ end
 function AS_Hours:update(dt)
     if not self.scanned and g_currentMission ~= nil then
         self.scanned = true
-        local ok, err = pcall(self.scanStations, self)
+        local ok, err = ASCall(self.scanStations, self)
         if not ok then print("[AS_Hours] liste des points de vente : " .. tostring(err)) end
     end
 end

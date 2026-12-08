@@ -72,7 +72,7 @@ AS_AiRuts.dbg = { dug = 0, capped = 0, hard = 0, timer = 0 }
 local function rootOf(v)
     if v == nil then return nil end
     if v.getRootVehicle ~= nil then
-        local ok, r = pcall(v.getRootVehicle, v)
+        local ok, r = ASCall(v.getRootVehicle, v)
         if ok and r ~= nil then return r end
     end
     return v
@@ -81,15 +81,15 @@ end
 function AS_AiRuts.isAiDriven(v)
     if v == nil then return false end
     if v.getIsAIActive ~= nil then
-        local ok, r = pcall(v.getIsAIActive, v)
+        local ok, r = ASCall(v.getIsAIActive, v)
         if ok and r == true then return true end
     end
     if v.ad ~= nil and v.ad.stateModule ~= nil and v.ad.stateModule.isActive ~= nil then
-        local ok, r = pcall(v.ad.stateModule.isActive, v.ad.stateModule)
+        local ok, r = ASCall(v.ad.stateModule.isActive, v.ad.stateModule)
         if ok and r == true then return true end
     end
     if v.getIsCpActive ~= nil then
-        local ok, r = pcall(v.getIsCpActive, v)
+        local ok, r = ASCall(v.getIsCpActive, v)
         if ok and r == true then return true end
     end
     return false
@@ -97,7 +97,7 @@ end
 
 function AS_AiRuts.isOnField(v)
     if v.getIsOnField ~= nil then
-        local ok, r = pcall(v.getIsOnField, v)
+        local ok, r = ASCall(v.getIsOnField, v)
         if ok and r ~= nil then return r == true end
     end
     local spec = v.spec_tractorTerrainDynamics
@@ -126,7 +126,7 @@ function AS_AiRuts:hook()
     local origDisp = _G.setWheelShapeTerrainDisplacement
     if type(origDisp) == "function" and self.origDisp == nil then
         self.origDisp = origDisp
-        local ok = pcall(function()
+        local ok = ASCall(function()
             _G.setWheelShapeTerrainDisplacement = function(node, shape, scale, ...)
                 if type(scale) == "number" then
                     local f = AS_AiRuts.nodeFactor[node]
@@ -307,7 +307,7 @@ end
 
 function AS_AiRuts:updateSurfaces()
     if self.layers == nil then
-        local ok, err = pcall(self.loadLayers, self)
+        local ok, err = ASCall(self.loadLayers, self)
         if not ok then
             self.layers = {}
             print("[AS_AiRuts] ERREUR couches : " .. tostring(err))
@@ -319,7 +319,7 @@ function AS_AiRuts:updateSurfaces()
             local moving = true
             if v.getLastSpeed ~= nil then moving = v:getLastSpeed() > 0.3 end
             if moving or v.__asOnHard == nil then
-                local ok, err = pcall(self.surfaceVehicle, self, v)
+                local ok, err = ASCall(self.surfaceVehicle, self, v)
                 if not ok and not self.errSurf then
                     self.errSurf = true
                     print("[AS_AiRuts] ERREUR : " .. tostring(err))
@@ -341,7 +341,7 @@ function AS_AiRuts:limitTtdHeight(tn, x, z, h)
     local cur = getTerrainHeightAtWorldPos(tn, x, 0, z)
     if cur == nil or h >= cur then return h end
     if self.layers == nil then
-        local ok = pcall(self.loadLayers, self)
+        local ok = ASCall(self.loadLayers, self)
         if not ok then self.layers = {} end
     end
     local kind = "soft"
@@ -374,7 +374,7 @@ function AS_AiRuts:hookTerrainHeight(env)
         self.origSetHeight = orig
         self.setHeightWrap = function(tn, x, y, z, h, ...)
             if AS_AiRuts.ttdDigCtx > 0 and AS_AiRuts.ENABLED and type(h) == "number" then
-                local ok, nh = pcall(AS_AiRuts.limitTtdHeight, AS_AiRuts, tn, x, z, h)
+                local ok, nh = ASCall(AS_AiRuts.limitTtdHeight, AS_AiRuts, tn, x, z, h)
                 if ok then
                     if nh == nil then return end
                     h = nh
@@ -389,7 +389,7 @@ function AS_AiRuts:hookTerrainHeight(env)
     end
     -- TTD lit la fonction dans son propre environnement de mod
     if type(env) == "table" then
-        pcall(function() env.setTerrainHeightAtWorldPos = AS_AiRuts.setHeightWrap end)
+        ASCall(function() env.setTerrainHeightAtWorldPos = AS_AiRuts.setHeightWrap end)
     end
     return true
 end
@@ -397,7 +397,7 @@ end
 local function withTtdCtx(fn)
     return function(...)
         AS_AiRuts.ttdDigCtx = AS_AiRuts.ttdDigCtx + 1
-        local ok, a, b = pcall(fn, ...)
+        local ok, a, b = ASCall(fn, ...)
         AS_AiRuts.ttdDigCtx = AS_AiRuts.ttdDigCtx - 1
         if not ok then error(a, 0) end
         return a, b
@@ -523,7 +523,7 @@ end
 
 if FSCareerMissionInfo ~= nil and FSCareerMissionInfo.saveToXMLFile ~= nil then
     FSCareerMissionInfo.saveToXMLFile = Utils.appendedFunction(FSCareerMissionInfo.saveToXMLFile, function()
-        local ok, err = pcall(AS_AiRuts.saveBase, AS_AiRuts)
+        local ok, err = ASCall(AS_AiRuts.saveBase, AS_AiRuts)
         if not ok then print("[AS_AiRuts] ERREUR sauvegarde sol : " .. tostring(err)) end
     end)
 end
@@ -578,10 +578,10 @@ end
 
 function AS_AiRuts:loadMap()
     self:hook()
-    local ok, err = pcall(self.loadBase, self)
+    local ok, err = ASCall(self.loadBase, self)
     if not ok then print("[AS_AiRuts] ERREUR chargement sol : " .. tostring(err)) end
     if g_server ~= nil then
-        ok, err = pcall(self.loadRepair, self)
+        ok, err = ASCall(self.loadRepair, self)
         if not ok then print("[AS_AiRuts] ERREUR relief : " .. tostring(err)) end
     end
 end
@@ -606,7 +606,7 @@ function AS_AiRuts:update(dt)
         end
     end
     if self.repair ~= nil and g_server ~= nil then
-        local ok, err = pcall(self.stepRepair, self)
+        local ok, err = ASCall(self.stepRepair, self)
         if not ok then
             self.repair = nil
             print("[AS_AiRuts] ERREUR relief : " .. tostring(err))
@@ -627,7 +627,7 @@ function AS_AiRuts:update(dt)
         local root = rootOf(v)
         if root ~= nil and not done[root] then
             done[root] = true
-            local ok, err = pcall(self.processRoot, self, root)
+            local ok, err = ASCall(self.processRoot, self, root)
             if not ok and not self.errShown then
                 self.errShown = true
                 print("[AS_AiRuts] ERREUR : " .. tostring(err))

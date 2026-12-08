@@ -44,7 +44,7 @@ local function getWorkWidth(vehicle)
         and g_storeManager:getItemByXMLFilename(vehicle.configFileName) or nil
     -- les fiches ne sont lues qu'à l'ouverture du magasin : on les lit si besoin
     if item ~= nil and item.specs == nil and StoreItemUtil ~= nil and StoreItemUtil.loadSpecsFromXML ~= nil then
-        pcall(StoreItemUtil.loadSpecsFromXML, item)
+        ASCall(StoreItemUtil.loadSpecsFromXML, item)
     end
     local ww = item ~= nil and item.specs ~= nil and tonumber(item.specs.workingWidth) or nil
     if ww ~= nil and ww > 0 then return ww end
@@ -102,11 +102,11 @@ function AS_RollerWidth:update(dt)
     for _, vehicle in pairs(AS.getVehicles()) do
         if type(vehicle) == "table" and not self.done[vehicle] and vehicle.spec_motorized == nil
             and vehicle.spec_wheels ~= nil and not (vehicle.isDeleted or vehicle.isDeleting) then
-            local okR, roller = pcall(isRoller, vehicle)
+            local okR, roller = ASCall(isRoller, vehicle)
             if okR and not roller then
                 self.done[vehicle] = true
             elseif okR then
-                local ok, n = pcall(AS_RollerWidth.apply, vehicle)
+                local ok, n = ASCall(AS_RollerWidth.apply, vehicle)
                 if not ok then
                     self.done[vehicle] = true
                     print("[AS_RollerWidth] ERREUR : " .. tostring(n))

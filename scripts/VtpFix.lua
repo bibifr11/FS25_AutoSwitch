@@ -85,7 +85,7 @@ local function makeWrapper(orig)
             return res
         end
         if spec.__asFixScope == nil then
-            local ok, scope, saveId, key = pcall(AS_VtpFix.resolveScope, self)
+            local ok, scope, saveId, key = ASCall(AS_VtpFix.resolveScope, self)
             spec.__asFixScope = (ok and scope) or false
             if AS_VtpFix.DIAG then
                 print(string.format("[AS_VtpFix][diag] %s : VTP refusé pour la config pneus '%s' -> config XML %s vtp=%s => %s",
@@ -118,12 +118,12 @@ end
 
 if TypeManager ~= nil and TypeManager.finalizeTypes ~= nil then
     TypeManager.finalizeTypes = Utils.appendedFunction(TypeManager.finalizeTypes, function()
-        pcall(AS_VtpFix.wrapTypes)
+        ASCall(AS_VtpFix.wrapTypes)
     end)
 end
 
 function AS_VtpFix:loadMap()
-    local ok, n = pcall(AS_VtpFix.wrapTypes)
+    local ok, n = ASCall(AS_VtpFix.wrapTypes)
     if not ok then print("[AS_VtpFix] ERREUR : " .. tostring(n)) end
 end
 

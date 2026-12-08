@@ -115,7 +115,7 @@ function AS_TireWear:notify()
     if g_i18n ~= nil and g_i18n.hasText ~= nil and g_i18n:hasText("vtpas_rvBlockedNotif") then
         text = g_i18n:getText("vtpas_rvBlockedNotif")
     end
-    pcall(g_currentMission.addIngameNotification, g_currentMission, FSBaseMission.INGAME_NOTIFICATION_CRITICAL, text)
+    ASCall(g_currentMission.addIngameNotification, g_currentMission, FSBaseMission.INGAME_NOTIFICATION_CRITICAL, text)
 end
 
 function AS_TireWear:update(dt)

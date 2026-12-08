@@ -65,7 +65,7 @@ local function vehicleList()
 end
 
 local function vehicleName(v)
-    local ok, n = pcall(v.getFullName, v)
+    local ok, n = ASCall(v.getFullName, v)
     return ok and tostring(n) or tostring(v.configFileName)
 end
 
@@ -75,7 +75,7 @@ local function currentFieldWorkWp(v)
     local strategy = v.getCpDriveStrategy ~= nil and v:getCpDriveStrategy() or nil
     local course = strategy ~= nil and strategy.fieldWorkCourse or nil
     if course ~= nil then
-        local ok, ix = pcall(function()
+        local ok, ix = ASCall(function()
             return course:getLastPassedWaypointIx() or course:getCurrentWaypointIx()
         end)
         if ok and type(ix) == "number" and ix >= 1 then return ix end
@@ -205,7 +205,7 @@ function AS_CpResume:step(dt)
             if e.wait > 0 then
                 left[#left + 1] = e
             else
-                local ok, res = pcall(self.tryStart, self, e)
+                local ok, res = ASCall(self.tryStart, self, e)
                 if not ok then
                     log("ERREUR relance %s : %s", tostring(e.name or e.id), tostring(res))
                 elseif res == "ok" then
@@ -233,7 +233,7 @@ function AS_CpResume:update(dt)
         local r = self.restores[i]
         r.t = r.t - dt
         if r.t <= 0 then
-            pcall(r.setting.setValue, r.setting, r.value)
+            ASCall(r.setting.setValue, r.setting, r.value)
             table.remove(self.restores, i)
         end
     end
@@ -246,7 +246,7 @@ function AS_CpResume:update(dt)
             log("Courseplay pas installé : relance au chargement inactive")
             return
         end
-        local ok, list = pcall(self.load, self)
+        local ok, list = ASCall(self.load, self)
         self.pending = ok and list or {}
         if not ok then log("ERREUR lecture : %s", tostring(list)) end
         log("actif : %d véhicule(s) Courseplay à relancer%s", #self.pending,
@@ -267,7 +267,7 @@ end
 -- écriture au moment où le jeu sauvegarde la partie
 if FSCareerMissionInfo ~= nil and FSCareerMissionInfo.saveToXMLFile ~= nil then
     FSCareerMissionInfo.saveToXMLFile = Utils.appendedFunction(FSCareerMissionInfo.saveToXMLFile, function()
-        local ok, err = pcall(AS_CpResume.save, AS_CpResume)
+        local ok, err = ASCall(AS_CpResume.save, AS_CpResume)
         if not ok then log("ERREUR sauvegarde : %s", tostring(err)) end
     end)
 end

@@ -20,7 +20,7 @@ local function drGroundValue(name, fallback)
     local fgs = g_currentMission ~= nil and g_currentMission.fieldGroundSystem or nil
     local t = FieldGroundType ~= nil and FieldGroundType[name] or nil
     if fgs ~= nil and fgs.getFieldGroundValue ~= nil and t ~= nil then
-        local ok, v = pcall(fgs.getFieldGroundValue, fgs, t)
+        local ok, v = ASCall(fgs.getFieldGroundValue, fgs, t)
         if ok and type(v) == "number" then return v end
     end
     return fallback
@@ -96,7 +96,7 @@ if FSDensityMapUtil ~= nil and FSDensityMapUtil.updateDirectSowingArea ~= nil th
                     AS_DirectResow.calledLogged = true
                     vtpInfo("[AS_DirectResow] semis direct détecté : correction active")
                 end
-                local ok, changed = pcall(AS_DirectResow.resetArea, AS_DirectResow, sx, sz, wx, wz, hx, hz)
+                local ok, changed = ASCall(AS_DirectResow.resetArea, AS_DirectResow, sx, sz, wx, wz, hx, hz)
                 if not ok then
                     if not AS_DirectResow.loggedError then
                         AS_DirectResow.loggedError = true

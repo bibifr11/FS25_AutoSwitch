@@ -77,7 +77,7 @@ end
 
 function AS_SeedProtect:install()
     if self.installed then return end
-    local ok, fg = pcall(spGetFgClass)
+    local ok, fg = ASCall(spGetFgClass)
     if not ok then fg = nil end
     if fg == nil or type(fg.getWheelDestructionParallelogram) ~= "function" then
         if not self.quiet then
@@ -87,7 +87,7 @@ function AS_SeedProtect:install()
     end
     local original = fg.getWheelDestructionParallelogram
     fg.getWheelDestructionParallelogram = function(fgSelf, wheel, ...)
-        local ok, protect = pcall(AS_SeedProtect.shouldProtect, AS_SeedProtect, wheel)
+        local ok, protect = ASCall(AS_SeedProtect.shouldProtect, AS_SeedProtect, wheel)
         if ok and protect then
             return nil
         end

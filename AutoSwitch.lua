@@ -86,6 +86,24 @@
 -- (v1.0.0.92 : cadre retiré, log.txt et liste en bas de l'onglet AUTOSWITCH).
 -- Mods retirés des dépendances du modDesc (sinon le jeu refuse de charger AutoSwitch).
 -- =============================================================================
+-- Appels protégés : mêmes retours que pcall, l'erreur est écrite une fois dans le log.
+local asProtected = pcall   -- seul appel protégé direct : ASCall écrit l erreur dans le log
+local asReported, asReportedCount = {}, 0
+local function asReport(ok, ...)
+    if not ok then
+        local msg = tostring((...))
+        if asReported[msg] == nil and asReportedCount < 30 then
+            asReported[msg] = true
+            asReportedCount = asReportedCount + 1
+            print("[AutoSwitch] erreur : " .. msg)
+        end
+    end
+    return ok, ...
+end
+function ASCall(fn, ...)
+    return asReport(asProtected(fn, ...))
+end
+
 
 local modDir = g_currentModDirectory or ""
 
@@ -222,9 +240,9 @@ local function findRequired(req)
     for _, name in ipairs(names) do
         local ok, mod
         if string.sub(name, -1) == "*" then
-            ok, mod = pcall(findModByPrefix, string.sub(name, 1, -2))
+            ok, mod = ASCall(findModByPrefix, string.sub(name, 1, -2))
         elseif g_modManager ~= nil and g_modManager.getModByName ~= nil then
-            ok, mod = pcall(g_modManager.getModByName, g_modManager, name)
+            ok, mod = ASCall(g_modManager.getModByName, g_modManager, name)
         end
         if ok and type(mod) == "table" then
             if best == nil or (compareVersions(mod.version, best.version) or 0) > 0 then
@@ -245,7 +263,7 @@ end
 -- Nom du mod TTD réellement installé, pour les modules qui lisent son environnement
 AS_TTD_MOD_NAME = "FS25_TractorTerrainDynamics"
 do
-    local ok, ttdMod = pcall(findRequired, { { "FS25_TractorTerrainDynamics", "FS25_TTD*" } })
+    local ok, ttdMod = ASCall(findRequired, { { "FS25_TractorTerrainDynamics", "FS25_TTD*" } })
     if ok and ttdMod ~= nil and type(ttdMod.modName) == "string" then
         AS_TTD_MOD_NAME = ttdMod.modName
     end
@@ -310,7 +328,7 @@ end
 local function checkAnyOf(req, final)
     local firstBad
     for i, alt in ipairs(req.anyOf) do
-        local ok, bad = pcall(checkRequired, alt, final)
+        local ok, bad = ASCall(checkRequired, alt, final)
         if ok and bad == nil then return nil, i end
         if ok and bad ~= nil and bad.status ~= "absent" and firstBad == nil then firstBad = bad end
     end
@@ -347,7 +365,7 @@ end
 local skip = {}
 local logged = {}
 for _, req in ipairs(REQUIRED) do
-    local ok, bad = pcall(checkEntry, req, false)
+    local ok, bad = ASCall(checkEntry, req, false)
     if ok and bad ~= nil then
         logBad(bad)
         logged[bad.title] = bad.status
@@ -357,7 +375,7 @@ end
 
 -- (v1.0.4.2) portée de la goulotte : seulement avec AutoDrive ou FarmPilot, sans rien signaler
 do
-    local ok, bad, _, none = pcall(checkEntry, { anyOf = {
+    local ok, bad, _, none = ASCall(checkEntry, { anyOf = {
         { "FS25_AutoDrive", "3.0.1.4", "AutoDrive" },
         { "FS25_FarmPilot", "1.0.0.0", "FarmPilot" },
     }, optional = true }, false)
@@ -366,7 +384,7 @@ end
 
 -- (v1.0.7.8) pont MSP -> TTD : seulement avec Tractor Terrain Dynamics, sans rien signaler
 do
-    local ok, bad, _, none = pcall(checkEntry, { anyOf = {
+    local ok, bad, _, none = ASCall(checkEntry, { anyOf = {
         { { "FS25_TractorTerrainDynamics", "FS25_TTD*" }, "1.0.3.7", "Tractor Terrain Dynamics" },
     }, optional = true }, false)
     if not ok or bad ~= nil or none then skip["scripts/TtdBridge.lua"] = true end
@@ -401,7 +419,7 @@ function AS_ModCheck:update(dt)
     if g_currentMission == nil or g_modIsLoaded == nil then return end
     self.done = true
     for _, req in ipairs(REQUIRED) do
-        local ok, bad, altIndex, none = pcall(checkEntry, req, true)
+        local ok, bad, altIndex, none = ASCall(checkEntry, req, true)
         local entry
         if req.anyOf ~= nil then
             if ok and none == true then

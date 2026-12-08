@@ -37,12 +37,12 @@ AS_WetGrip.installed = false
 -- quand le jeu n'en donne pas (vu sur les roues arrière d'un Fendt 942), on le lit au point de
 -- contact sur le terrain.
 function AS_WetGrip:getWheelProfile(wheel, fg)
-    local ok, mud, _gt, prof = pcall(fg.getWheelGroundProfile, fg, wheel)
+    local ok, mud, _gt, prof = ASCall(fg.getWheelGroundProfile, fg, wheel)
     if ok and prof ~= nil then return mud, prof end
     if fg.getProfileAtWorldPos ~= nil and fg.getWheelContactPos ~= nil then
-        local okP, x, _, z = pcall(fg.getWheelContactPos, fg, wheel)
+        local okP, x, _, z = ASCall(fg.getWheelContactPos, fg, wheel)
         if okP and x ~= nil then
-            local ok2, mud2, _gt2, prof2 = pcall(fg.getProfileAtWorldPos, fg, x, z)
+            local ok2, mud2, _gt2, prof2 = ASCall(fg.getProfileAtWorldPos, fg, x, z)
             if ok2 and prof2 ~= nil then return mud2, prof2 end
         end
     end
@@ -56,7 +56,7 @@ function AS_WetGrip:computeWheelMul(wheel, fg, flw, baseWet, mud, prof)
     if flw ~= nil and flw.enabled == true and flw.getEffectiveWetnessAt ~= nil and fg.getWheelContactPos ~= nil then
         local x, _, z = fg:getWheelContactPos(wheel)
         if x ~= nil then
-            local ok2, w = pcall(flw.getEffectiveWetnessAt, flw, x, z, baseWet, 16, prof)
+            local ok2, w = ASCall(flw.getEffectiveWetnessAt, flw, x, z, baseWet, 16, prof)
             if ok2 and type(w) == "number" then wet = w end
         end
     end
@@ -84,7 +84,7 @@ function AS_WetGrip:getVtpCapMul(wp)
     -- mêmes conditions que VTP pour appliquer son bonus
     if spec == nil or spec.enableFieldGrip ~= true or spec.isRoadMode == true then return 1 end
     if v.vtpIsEnabledForCurrentWheelConfig ~= nil then
-        local ok, en = pcall(v.vtpIsEnabledForCurrentWheelConfig, v)
+        local ok, en = ASCall(v.vtpIsEnabledForCurrentWheelConfig, v)
         if ok and not en then return 1 end
     end
     vtpMul = math.min(vtpMul, 5.0)
@@ -103,7 +103,7 @@ end
 -- (v1.0.3.0) ou usure d'AutoSwitch quand Use Your Tyres n'est pas activé
 function AS_WetGrip:getWearMul(wp)
     if self:isTireLifeActive() then
-        local ok, m = pcall(AS_TireLife.getGripMul, AS_TireLife, wp)
+        local ok, m = ASCall(AS_TireLife.getGripMul, AS_TireLife, wp)
         if ok and type(m) == "number" then return m end
         return 1
     end
@@ -113,10 +113,10 @@ function AS_WetGrip:getWearMul(wp)
         or wp.wheel.vehicle.uytHasTyres ~= true then
         return 1
     end
-    local okW, wear = pcall(uyt.getWearAmount, wp.wheel)
+    local okW, wear = ASCall(uyt.getWearAmount, wp.wheel)
     if not okW or type(wear) ~= "number" then return 1 end
     local w = math.pow(wear, 3) * 0.75
-    local okG, gt = pcall(WheelsUtil.getGroundType, wp.densityType ~= FieldGroundType.NONE,
+    local okG, gt = ASCall(WheelsUtil.getGroundType, wp.densityType ~= FieldGroundType.NONE,
         wp.contact ~= WheelContactType.GROUND, wp.groundDepth)
     if okG and gt == WheelsUtil.GROUND_ROAD then
         return 1 + w
@@ -204,7 +204,7 @@ function AS_WetGrip:install()
         end
         local old = wp.frictionScale
         wp.frictionScale = (old or 1) * extra
-        local ok, err = pcall(superFunc, wp)
+        local ok, err = ASCall(superFunc, wp)
         wp.frictionScale = old
         if not ok then error(err) end
     end)
@@ -238,12 +238,12 @@ function AS_WetGrip:diag(fg, flw, baseWet)
     for i, wheel in ipairs(vehicle.spec_wheels.wheels) do
         local wp = wheel.physics
         if wp ~= nil and i <= 8 then
-            local _, _, _, prof = pcall(fg.getWheelGroundProfile, fg, wheel)
+            local _, _, _, prof = ASCall(fg.getWheelGroundProfile, fg, wheel)
             local wet = baseWet
             if flw ~= nil and flw.enabled == true and fg.getWheelContactPos ~= nil then
                 local x, _, z = fg:getWheelContactPos(wheel)
                 if x ~= nil then
-                    local ok2, w = pcall(flw.getEffectiveWetnessAt, flw, x, z, baseWet, 16, prof)
+                    local ok2, w = ASCall(flw.getEffectiveWetnessAt, flw, x, z, baseWet, 16, prof)
                     if ok2 and type(w) == "number" then wet = w end
                 end
             end
@@ -280,13 +280,13 @@ function AS_WetGrip:update(dt)
     local baseWet = 0
     local env = g_currentMission.environment
     if env ~= nil and env.weather ~= nil and env.weather.getGroundWetness ~= nil then
-        local ok, w = pcall(env.weather.getGroundWetness, env.weather)
+        local ok, w = ASCall(env.weather.getGroundWetness, env.weather)
         if ok and type(w) == "number" then baseWet = w end
     end
-    local frozen = fg.isHardWinterFrozen ~= nil and select(2, pcall(fg.isHardWinterFrozen, fg)) == true
+    local frozen = fg.isHardWinterFrozen ~= nil and select(2, ASCall(fg.isHardWinterFrozen, fg)) == true
     if self.DIAG and (self.diagTimer or 0) >= 5000 then
         self.diagTimer = 0
-        pcall(self.diag, self, fg, flw, baseWet)
+        ASCall(self.diag, self, fg, flw, baseWet)
     end
 
     for _, vehicle in pairs(getVehicles()) do
@@ -302,7 +302,7 @@ function AS_WetGrip:update(dt)
                 for _, w in ipairs(wheels) do
                     local n = w.repr or w.driveNode or w.node
                     if n ~= nil and n ~= 0 then
-                        local okz, _, _, z = pcall(localToLocal, n, vehicle.rootNode, 0, 0, 0)
+                        local okz, _, _, z = ASCall(localToLocal, n, vehicle.rootNode, 0, 0, 0)
                         if okz and type(z) == "number" then
                             w.__vtpasZ = z
                             if z < minZ then minZ = z end
@@ -319,7 +319,7 @@ function AS_WetGrip:update(dt)
             local muds, profs, fbMud, fbProf = {}, {}, nil, nil
             if self.LEVEL > 0 and not frozen then
                 for i, wheel in ipairs(wheels) do
-                    local okp, m, p = pcall(self.getWheelProfile, self, wheel, fg)
+                    local okp, m, p = ASCall(self.getWheelProfile, self, wheel, fg)
                     if okp and p ~= nil then
                         muds[i], profs[i] = m, p
                         if fbProf == nil then fbMud, fbProf = m, p end
@@ -333,7 +333,7 @@ function AS_WetGrip:update(dt)
                     if self.LEVEL > 0 and not frozen and not wp.hasSnowContact then
                         local m0, p0 = muds[i], profs[i]
                         if p0 == nil then m0, p0 = fbMud, fbProf end
-                        local ok, m = pcall(self.computeWheelMul, self, wheel, fg, flw, baseWet, m0, p0)
+                        local ok, m = ASCall(self.computeWheelMul, self, wheel, fg, flw, baseWet, m0, p0)
                         if ok and type(m) == "number" then mul = m end
                     end
                     if midZ ~= nil and wheel.__vtpasZ ~= nil and not wp.hasSnowContact then

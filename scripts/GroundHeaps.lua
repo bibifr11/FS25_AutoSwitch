@@ -63,7 +63,7 @@ local function cropFillTypes()
         if name == nil then return end
         if string.find(string.upper(name), "BEET", 1, true) then return end
         if g_densityMapHeightManager ~= nil and g_densityMapHeightManager.getDensityMapHeightTypeByFillTypeIndex ~= nil then
-            local ok, ht = pcall(g_densityMapHeightManager.getDensityMapHeightTypeByFillTypeIndex, g_densityMapHeightManager, ft)
+            local ok, ht = ASCall(g_densityMapHeightManager.getDensityMapHeightTypeByFillTypeIndex, g_densityMapHeightManager, ft)
             if ok and ht == nil then return end
         end
         set[ft] = true
@@ -72,11 +72,11 @@ local function cropFillTypes()
     if fm ~= nil and fm.getFruitTypes ~= nil then
         for _, fruit in ipairs(fm:getFruitTypes()) do
             if fm.getFillTypeIndexByFruitTypeIndex ~= nil then
-                local ok, ft = pcall(fm.getFillTypeIndexByFruitTypeIndex, fm, fruit.index)
+                local ok, ft = ASCall(fm.getFillTypeIndexByFruitTypeIndex, fm, fruit.index)
                 if ok then add(ft) end
             end
             if fm.getWindrowFillTypeIndexByFruitTypeIndex ~= nil then
-                local ok, ft = pcall(fm.getWindrowFillTypeIndexByFruitTypeIndex, fm, fruit.index)
+                local ok, ft = ASCall(fm.getWindrowFillTypeIndexByFruitTypeIndex, fm, fruit.index)
                 if ok then add(ft) end
             end
         end
@@ -141,7 +141,7 @@ local function protectedAreas()
             end
             local hs = p.spec_heapSpawner
             if hs ~= nil and type(hs.spawnAreas) == "table" then
-                for _, a in ipairs(hs.spawnAreas) do pcall(addNodes, out, a.start, a.width, a.height) end
+                for _, a in ipairs(hs.spawnAreas) do ASCall(addNodes, out, a.start, a.width, a.height) end
             end
         end
     end
@@ -236,7 +236,7 @@ function AS_GroundHeaps:scanStep(sc)
     local item = table.remove(sc.stack)
     if item == nil then return true end
     local ft, name, x, z, s = item[1], item[2], item[3], item[4], item[5]
-    local ok, lvl = pcall(DensityMapHeightUtil.getFillLevelAtArea, ft, x, z, x + s, z, x, z + s)
+    local ok, lvl = ASCall(DensityMapHeightUtil.getFillLevelAtArea, ft, x, z, x + s, z, x, z + s)
     if not ok or lvl == nil or lvl <= 0 then return false end
     local near = touchesAny(sc.areas, x, z, x + s, z + s, ft)
     if s > self.CELL or (near and s > self.MIN_CELL) then
@@ -263,7 +263,7 @@ function AS_GroundHeaps:finishScan(sc)
     local liters = 0
     for _, c in ipairs(remove) do
         liters = liters + (c.lvl or 0)
-        pcall(DensityMapHeightUtil.removeFromGroundByArea, c.x, c.z, c.x + c.s, c.z, c.x, c.z + c.s, c.ft)
+        ASCall(DensityMapHeightUtil.removeFromGroundByArea, c.x, c.z, c.x + c.s, c.z, c.x, c.z + c.s, c.ft)
     end
     self.prev = keep
     self.lastKey = sc.key
@@ -321,13 +321,13 @@ end
 
 if FSCareerMissionInfo ~= nil and FSCareerMissionInfo.saveToXMLFile ~= nil then
     FSCareerMissionInfo.saveToXMLFile = Utils.appendedFunction(FSCareerMissionInfo.saveToXMLFile, function()
-        local ok, err = pcall(AS_GroundHeaps.save, AS_GroundHeaps)
+        local ok, err = ASCall(AS_GroundHeaps.save, AS_GroundHeaps)
         if not ok then print(TAG .. " ERREUR sauvegarde : " .. tostring(err)) end
     end)
 end
 
 function AS_GroundHeaps:loadMap()
-    local ok, err = pcall(self.load, self)
+    local ok, err = ASCall(self.load, self)
     if not ok then print(TAG .. " ERREUR chargement : " .. tostring(err)) end
     if addConsoleCommand ~= nil then
         addConsoleCommand("asClearHeaps", "AutoSwitch : efface tout de suite les tas de culture au sol (sauf betterave)", "consoleClear", self)
@@ -361,7 +361,7 @@ function AS_GroundHeaps:update(dt)
         end
         return
     end
-    local ok, err = pcall(function()
+    local ok, err = ASCall(function()
         local t0 = now()
         local n = 0
         while true do

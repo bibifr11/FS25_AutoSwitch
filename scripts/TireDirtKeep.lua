@@ -75,7 +75,7 @@ function AS_TireDirtKeep:update(dt)
     self.timer = self.timer + (dt or 0)
     if self.timer < self.SCAN_MS then return end
     self.timer = 0
-    pcall(self.scan, self)
+    ASCall(self.scan, self)
 end
 
 function AS_TireDirtKeep:deleteMap()

@@ -43,7 +43,7 @@ end
 -- (v3.2) fenêtre à valider (explication claire quand le changement est impossible)
 local function popup(text)
     if InfoDialog ~= nil and InfoDialog.show ~= nil then
-        local ok = pcall(InfoDialog.show, text, nil, nil, DialogElement ~= nil and DialogElement.TYPE_WARNING or nil)
+        local ok = ASCall(InfoDialog.show, text, nil, nil, DialogElement ~= nil and DialogElement.TYPE_WARNING or nil)
         if ok then return end
     end
     notify("err", text)
@@ -454,7 +454,7 @@ function AS_DualRack:setRackCount(rack, n)
         setVisibility(e.node, i <= n)
     end
     rack.__asShown = n
-    pcall(self.applyRackMass, self, rack, n)
+    ASCall(self.applyRackMass, self, rack, n)
 end
 
 -- (1.0.3.4) palettes de pneus : prise aux fourches. La palette est agrandie par le sous-groupe asScaled
@@ -471,14 +471,14 @@ function AS_DualRack:cutRackCoreCollision(rack)
     if comp == nil or comp == 0 then return end
     setCollisionFilterGroup(comp, 0)
     setCollisionFilterMask(comp, 0)
-    if removeFromPhysics ~= nil then pcall(removeFromPhysics, comp) end
+    if removeFromPhysics ~= nil then ASCall(removeFromPhysics, comp) end
     rack.__asCoreCut = true
 end
 
 if Vehicle ~= nil and Vehicle.addToPhysics ~= nil then
     Vehicle.addToPhysics = Utils.overwrittenFunction(Vehicle.addToPhysics, function(self, superFunc, ...)
         if not self.isAddedToPhysics and not self.__asCoreCut and rackKind(self) ~= nil then
-            local ok, err = pcall(AS_DualRack.cutRackCoreCollision, AS_DualRack, self)
+            local ok, err = ASCall(AS_DualRack.cutRackCoreCollision, AS_DualRack, self)
             if not ok and not AS_DualRack.coreErrPrinted then
                 AS_DualRack.coreErrPrinted = true
                 print("[AS_DualRack] ERREUR collisions palette : " .. tostring(err))
@@ -648,7 +648,7 @@ end
 -- joueur à pied à côté d'une palette ? renvoie la palette
 function AS_DualRack:getPlayerRack()
     if g_localPlayer == nil or g_localPlayer.getCurrentVehicle == nil or g_localPlayer:getCurrentVehicle() ~= nil then return nil end
-    local ok, px, _, pz = pcall(g_localPlayer.getPosition, g_localPlayer)
+    local ok, px, _, pz = ASCall(g_localPlayer.getPosition, g_localPlayer)
     if not ok or px == nil then return nil end
     for _, v in ipairs(self:allRacks()) do
         local rx, _, rz = getWorldTranslation(v.rootNode)
@@ -871,7 +871,7 @@ function AS_DualRack:updateMarkers()
     local show = {}
     local ok, px, _, pz = false, nil, nil, nil
     if g_localPlayer ~= nil and g_localPlayer.getCurrentVehicle ~= nil and g_localPlayer:getCurrentVehicle() == nil then
-        ok, px, _, pz = pcall(g_localPlayer.getPosition, g_localPlayer)
+        ok, px, _, pz = ASCall(g_localPlayer.getPosition, g_localPlayer)
     end
     local busy = {}
     for _, j in pairs(self.jobs) do
@@ -879,7 +879,7 @@ function AS_DualRack:updateMarkers()
     end
     local exists = {}
     for _, rack in ipairs(self:allRacks()) do
-        local okG, group, primary = pcall(self.getGroup, self, rack)
+        local okG, group, primary = ASCall(self.getGroup, self, rack)
         if okG and primary ~= nil then
             exists[primary] = true
             local rx, _, rz = getWorldTranslation(primary.rootNode)
@@ -887,7 +887,7 @@ function AS_DualRack:updateMarkers()
             local isBusy, carried = false, false
             for _, r in ipairs(group) do
                 if busy[r:getUniqueId()] then isBusy = true end
-                local okc, c = pcall(self.isRackCarried, self, r, false)
+                local okc, c = ASCall(self.isRackCarried, self, r, false)
                 if okc and c then carried = true end
             end
             if near and not isBusy and not carried then show[primary] = true end
@@ -927,7 +927,7 @@ function AS_DualRack:isRackCarried(rack, inVehicle)
     if rack.dynamicMountObject ~= nil or (rack.getMountObject ~= nil and rack:getMountObject() ~= nil) then return true end
     local now = g_time or 0
     if getLinearVelocity ~= nil then
-        local ok, vx, vy, vz = pcall(getLinearVelocity, rack.rootNode)
+        local ok, vx, vy, vz = ASCall(getLinearVelocity, rack.rootNode)
         if ok and vx ~= nil and (vx * vx + vy * vy + vz * vz) > 0.04 then
             rack.__asMovedT = now
         end
@@ -936,7 +936,7 @@ function AS_DualRack:isRackCarried(rack, inVehicle)
     -- zone active seulement palette posée au sol : levée de plus de 12 cm (fourches, remorque) = cachée
     if getTerrainHeightAtWorldPos ~= nil and g_currentMission.terrainRootNode ~= nil then
         local x, y, z = getWorldTranslation(rack.rootNode)
-        local ok, h = pcall(getTerrainHeightAtWorldPos, g_currentMission.terrainRootNode, x, 0, z)
+        local ok, h = ASCall(getTerrainHeightAtWorldPos, g_currentMission.terrainRootNode, x, 0, z)
         if ok and h ~= nil and y - h > 0.12 then return true end
     end
     return false
@@ -953,7 +953,7 @@ function AS_DualRack:draw()
         local x, _, z = getWorldTranslation(root.rootNode)
         px, pz = x, z
     else
-        local ok, x, _, z = pcall(g_localPlayer.getPosition, g_localPlayer)
+        local ok, x, _, z = ASCall(g_localPlayer.getPosition, g_localPlayer)
         if not ok or x == nil then return end
         px, pz = x, z
     end
@@ -965,25 +965,25 @@ function AS_DualRack:draw()
     for _, rack in ipairs(self:allRacks()) do
         local rx, _, rz = getWorldTranslation(rack.rootNode)
         if MathUtil.vector2Length(rx - px, rz - pz) <= self.ZONE_SHOW_DIST then
-            local ok, group, primary = pcall(self.getGroup, self, rack)
+            local ok, group, primary = ASCall(self.getGroup, self, rack)
             if ok and primary ~= nil and not drawn[primary] then
                 drawn[primary] = true
                 local isBusy, carried = false, false
                 for _, r in ipairs(group) do
                     if busy[r:getUniqueId()] then isBusy = true end
-                    local okc, c = pcall(self.isRackCarried, self, r, cv ~= nil)
+                    local okc, c = ASCall(self.isRackCarried, self, r, cv ~= nil)
                     if okc and c then carried = true end
                 end
                 if not carried or isBusy then
-                    pcall(self.drawZone, self, primary, isBusy)
+                    ASCall(self.drawZone, self, primary, isBusy)
                     if cv == nil and not isBusy then
-                        pcall(self.drawMarker, self, primary, px, pz)
+                        ASCall(self.drawMarker, self, primary, px, pz)
                     end
                 end
             end
         end
     end
-    pcall(self.drawTimers, self)
+    ASCall(self.drawTimers, self)
 end
 
 function AS_DualRack:findTractorNear(rack)
@@ -1136,7 +1136,7 @@ function AS_DualRack:getTwinNodes(vehicle)
             local ref = w.repr or w.driveNode or w.node or w.linkNode
             local x, z = 0, 0
             if ref ~= nil and ref ~= 0 then
-                local ok, lx, _, lz = pcall(localToLocal, ref, vehicle.rootNode, 0, 0, 0)
+                local ok, lx, _, lz = ASCall(localToLocal, ref, vehicle.rootNode, 0, 0, 0)
                 if ok and type(lz) == "number" then x, z = lx, lz end
             end
             for k = 2, #w.visualWheels do
@@ -1228,7 +1228,7 @@ function AS_DualRack:startJob(vehicle, newIdx, toDual, racks)
     self:setJobRacks(job.racks, toDual, "start")
     if toDual then
         -- passage immédiat en jumelées, roues jumelées cachées
-        local ok, res = pcall(self.doSwap, self, { vehicle = vehicle, newIdx = newIdx, mode = "mountStart", job = job })
+        local ok, res = ASCall(self.doSwap, self, { vehicle = vehicle, newIdx = newIdx, mode = "mountStart", job = job })
         if not ok or not res then
             if not ok then print("[AS_DualRack] ERREUR : " .. tostring(res)) end
             self.jobs[job.uniqueId] = nil
@@ -1272,7 +1272,7 @@ function AS_DualRack:doSwap(p)
     local oldIdx = vehicle.configurations.wheel
     vehicle.configurations.wheel = p.newIdx
     if vehicle.boughtConfigurations ~= nil and ConfigurationUtil ~= nil and ConfigurationUtil.addBoughtConfiguration ~= nil then
-        pcall(ConfigurationUtil.addBoughtConfiguration, g_vehicleConfigurationManager, vehicle, "wheel", p.newIdx)
+        ASCall(ConfigurationUtil.addBoughtConfiguration, g_vehicleConfigurationManager, vehicle, "wheel", p.newIdx)
     end
     for _, v in ipairs(affected) do vs.vehicleByUniqueId[v:getUniqueId()] = nil end
     vs:saveToXML(affected, xmlFile, {})
@@ -1322,7 +1322,7 @@ function AS_DualRack:doSwap(p)
                 if job ~= nil then job.visMode, job.visCount = "show", 0 end
                 if newVehicle ~= nil then
                     self:installLock(newVehicle)
-                    pcall(self.setTwinVisible, self, newVehicle, 0)
+                    ASCall(self.setTwinVisible, self, newVehicle, 0)
                 end
             else
                 if job ~= nil then
@@ -1338,7 +1338,7 @@ function AS_DualRack:doSwap(p)
                 notify("ok", L("as_dual_done_off"))
             else
                 if job ~= nil then self:setJobRacks(job.racks, false, "start") end
-                pcall(self.setTwinVisible, self, vehicle, nil)
+                ASCall(self.setTwinVisible, self, vehicle, nil)
                 notify("err", L("as_dual_failed"))
             end
         elseif p.mode == "cancelMount" then
@@ -1364,7 +1364,7 @@ function AS_DualRack:setJobRacks(list, toDual, state)
         moved = moved - m
         local n = toDual and (r.cap - m) or m
         if rack ~= nil then
-            if self:getRackCount(rack) ~= n or rack.__asShown ~= n then pcall(self.setRackCount, self, rack, n) end
+            if self:getRackCount(rack) ~= n or rack.__asShown ~= n then ASCall(self.setRackCount, self, rack, n) end
         else
             self.rackTires[r.id] = n
         end
@@ -1379,19 +1379,19 @@ function AS_DualRack:cancelJob(j, v, items)
         local idx = nil
         for i, it in ipairs(items or {}) do if it.saveId == j.origSid then idx = i break end end
         if idx ~= nil and v ~= nil then
-            local ok, res = pcall(self.doSwap, self, { vehicle = v, newIdx = idx, mode = "cancelMount", job = j })
+            local ok, res = ASCall(self.doSwap, self, { vehicle = v, newIdx = idx, mode = "cancelMount", job = j })
             if ok and res then return end
         end
         self:setJobRacks(j.racks, true, "start")
     else
-        if v ~= nil then pcall(self.setTwinVisible, self, v, nil) end
+        if v ~= nil then ASCall(self.setTwinVisible, self, v, nil) end
         self:setJobRacks(j.racks, false, "start")
     end
     notify("err", L("as_dual_cancel"))
 end
 
 function AS_DualRack:update(dt)
-    local okC, errC = pcall(self.updateCache, self, dt)
+    local okC, errC = ASCall(self.updateCache, self, dt)
     if not okC and not self.cacheErrPrinted then
         self.cacheErrPrinted = true
         print("[AS_DualRack] ERREUR liste palettes : " .. tostring(errC))
@@ -1409,7 +1409,7 @@ function AS_DualRack:update(dt)
     end
     for _, j in pairs(self.jobs) do
         if j.visMode ~= nil and j.vehicle ~= nil and not j.vehicle.isDeleted then
-            pcall(self.applyTwinState, self, j, j.vehicle)
+            ASCall(self.applyTwinState, self, j, j.vehicle)
         end
     end
     -- (v1.0.0.83) marqueurs au sol mis à jour toutes les 0,2 s (plus à chaque image)
@@ -1417,7 +1417,7 @@ function AS_DualRack:update(dt)
     local okM, errM = true, nil
     if self.markerTimer >= 200 then
         self.markerTimer = 0
-        okM, errM = pcall(self.updateMarkers, self)
+        okM, errM = ASCall(self.updateMarkers, self)
     end
     if not okM and not self.markerErrPrinted then
         self.markerErrPrinted = true
@@ -1432,7 +1432,7 @@ function AS_DualRack:update(dt)
     -- palettes : pneus affichés selon leur état (nouvelle palette, chargement de partie...)
     for _, v in ipairs(self:allRacks()) do
         local n = self:getRackCount(v)
-        if v.__asShown ~= n then pcall(self.setRackCount, self, v, n) end
+        if v.__asShown ~= n then ASCall(self.setRackCount, self, v, n) end
     end
     if next(self.jobs) == nil or not g_currentMission:getIsServer() then return end
     local now = gameMinutes()
@@ -1446,7 +1446,7 @@ function AS_DualRack:update(dt)
             self:installLock(v)
             -- verrou : le joueur ne peut pas rester dans le tracteur
             if g_localPlayer ~= nil and g_localPlayer.getCurrentVehicle ~= nil and g_localPlayer:getCurrentVehicle() == v then
-                pcall(g_localPlayer.leaveVehicle, g_localPlayer)
+                ASCall(g_localPlayer.leaveVehicle, g_localPlayer)
                 notify("err", string.format(L("as_dual_locked"), clockText(j.endMin)))
             end
             local items = AS_DualRack.getWheelItems(v)
@@ -1460,7 +1460,7 @@ function AS_DualRack:update(dt)
                 -- la configuration ne correspond plus (partie non sauvegardée...) : chantier abandonné
                 self.jobs[id] = nil
                 self:setJobRacks(j.racks, j.toDual, "start")
-                pcall(self.setTwinVisible, self, v, nil)
+                ASCall(self.setTwinVisible, self, v, nil)
             elseif v:getLastSpeed() > self.MAX_SPEED or not allRacks or #(j.racks or {}) == 0 then
                 self:cancelJob(j, v, items)
                 return
@@ -1490,14 +1490,14 @@ function AS_DualRack:update(dt)
                     self.jobs[id] = nil
                     local ok, res = false, false
                     j.visMode, j.visCount = "hide", math.huge
-                    pcall(self.setTwinHiddenFirst, self, v, math.huge)
+                    ASCall(self.setTwinHiddenFirst, self, v, math.huge)
                     self:setJobRacks(j.racks, false, "end")
                     if newIdx ~= nil then
-                        ok, res = pcall(self.doSwap, self, { vehicle = v, newIdx = newIdx, mode = "unmountEnd", job = j })
+                        ok, res = ASCall(self.doSwap, self, { vehicle = v, newIdx = newIdx, mode = "unmountEnd", job = j })
                         if not ok then print("[AS_DualRack] ERREUR : " .. tostring(res)) end
                     end
                     if not ok or not res then
-                        pcall(self.setTwinVisible, self, v, nil)
+                        ASCall(self.setTwinVisible, self, v, nil)
                         self:setJobRacks(j.racks, false, "start")
                         notify("err", L("as_dual_failed"))
                     end
@@ -1514,7 +1514,7 @@ end
 
 function AS_DualRack:deleteMap()
     self:restoreShopTwins()
-    for rack, _ in pairs(self.markers) do pcall(self.removeMarker, self, rack) end
+    for rack, _ in pairs(self.markers) do ASCall(self.removeMarker, self, rack) end
     self.markers = {}
     self.cache = nil
     self.cacheDirty = true
@@ -1593,7 +1593,7 @@ end
 -- écriture au moment où le jeu sauvegarde la partie
 if FSCareerMissionInfo ~= nil and FSCareerMissionInfo.saveToXMLFile ~= nil then
     FSCareerMissionInfo.saveToXMLFile = Utils.appendedFunction(FSCareerMissionInfo.saveToXMLFile, function()
-        local ok, err = pcall(AS_DualRack.saveMemory, AS_DualRack)
+        local ok, err = ASCall(AS_DualRack.saveMemory, AS_DualRack)
         if not ok then print("[AS_DualRack] ERREUR sauvegarde : " .. tostring(err)) end
     end)
 end
@@ -1637,7 +1637,7 @@ if ShopConfigScreen ~= nil then
     if ShopConfigScreen.setStoreItem ~= nil then
         ShopConfigScreen.setStoreItem = Utils.overwrittenFunction(ShopConfigScreen.setStoreItem, function(screen, superFunc, storeItem, vehicle, ...)
             AS_DualRack:restoreShopTwins()
-            local ok, err = pcall(AS_DualRack.hideShopTwins, AS_DualRack, storeItem, vehicle)
+            local ok, err = ASCall(AS_DualRack.hideShopTwins, AS_DualRack, storeItem, vehicle)
             if not ok then print("[AS_DualRack] ERREUR magasin : " .. tostring(err)) end
             return superFunc(screen, storeItem, vehicle, ...)
         end)

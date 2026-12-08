@@ -50,7 +50,7 @@ end
 
 local function nameOf(vehicle)
     if vehicle.getFullName ~= nil then
-        local ok, n = pcall(vehicle.getFullName, vehicle)
+        local ok, n = ASCall(vehicle.getFullName, vehicle)
         if ok and n ~= nil then return tostring(n) end
     end
     return tostring(vehicle.configFileName or "?")
@@ -86,9 +86,9 @@ local function wheelsByAxle(vehicle)
         local node = wheel.node or (wheel.physics ~= nil and wheel.physics.node) or nil
         local repr = wheel.repr or (wheel.physics ~= nil and wheel.physics.repr) or node
         if repr ~= nil and repr ~= 0 then
-            local ok, x, y, z = pcall(getWorldTranslation, repr)
+            local ok, x, y, z = ASCall(getWorldTranslation, repr)
             if ok and x ~= nil then
-                local okl, _, _, lz = pcall(worldToLocal, root, x, y, z)
+                local okl, _, _, lz = ASCall(worldToLocal, root, x, y, z)
                 if okl and lz ~= nil then
                     list[#list + 1] = { wheel = wheel, z = lz }
                     sum = sum + lz
@@ -134,7 +134,7 @@ function AS_ArticScrub:updateVehicle(vehicle, now)
     local kph = vehicle.getLastSpeed ~= nil and vehicle:getLastSpeed() or 0
     local braking = false
     if vehicle.getBrakePedal ~= nil then
-        local ok, b = pcall(vehicle.getBrakePedal, vehicle)
+        local ok, b = ASCall(vehicle.getBrakePedal, vehicle)
         braking = ok and type(b) == "number" and b > 0.05
     end
     local frac = AS_ArticScrub.articFrac(vehicle)
@@ -161,7 +161,7 @@ function AS_ArticScrub:updateVehicle(vehicle, now)
 
     local brakeForce = 0
     if vehicle.getBrakeForce ~= nil then
-        local ok, b = pcall(vehicle.getBrakeForce, vehicle)
+        local ok, b = ASCall(vehicle.getBrakeForce, vehicle)
         if ok and type(b) == "number" then brakeForce = b end
     end
     for idx = 1, 2 do
@@ -180,7 +180,7 @@ function AS_ArticScrub:updateVehicle(vehicle, now)
         st.logged = now
         local radius = -1
         if vehicle.rootNode ~= nil and getAngularVelocity ~= nil then
-            local ok, _, wy = pcall(getAngularVelocity, vehicle.rootNode)
+            local ok, _, wy = ASCall(getAngularVelocity, vehicle.rootNode)
             if ok and type(wy) == "number" and math.abs(wy) > 0.001 then radius = (kph / 3.6) / math.abs(wy) end
         end
         local scale = AS_Steer ~= nil and AS_Steer.phys ~= nil and AS_Steer.phys[vehicle] or nil
@@ -221,7 +221,7 @@ function AS_ArticScrub:update(dt)
     for _, vehicle in pairs(vs) do
         if type(vehicle) == "table" and vehicle.vData ~= nil and (isArtic(vehicle)
             or (AS_Diff ~= nil and AS_Diff.isManual ~= nil and AS_Diff.isManual(vehicle))) then
-            local ok, err = pcall(self.updateVehicle, self, vehicle, now)
+            local ok, err = ASCall(self.updateVehicle, self, vehicle, now)
             if not ok then
                 dlog("ERREUR %s : %s", nameOf(vehicle), tostring(err))
                 self.state[vehicle] = { nextJerk = 0, jerkEnd = 0, logged = now }
