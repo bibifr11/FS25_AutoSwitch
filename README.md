@@ -7,7 +7,7 @@
 
 # FS25 AutoSwitch
 
-**Version 1.1.0.6** · Farming Simulator 25 · Auteur : Fabien · FR / EN / DE
+**Version 1.1.0.7** · Farming Simulator 25 · Auteur : Fabien · FR / EN / DE
 
 ### Nouveautés 1.0.3.6 à 1.0.3.9
 - Pressions VTP en direct : « Av » au-dessus du tracteur, « Ar » en dessous.
@@ -105,11 +105,11 @@ AutoSwitch fait partie d'un ensemble réaliste global : ces mods sont prévus, a
 
 ## Remerciements
 
-Merci à Paul pour son analyse du faux patinage sur la Krone Big X 1180.
+- Paul : faux patinage Krone Big X 1180, synchronisation multijoueur du patinage et du 4x4 automatique (Enhanced Vehicle).
 
 ## English
 
-**Version 1.1.0.6** · Farming Simulator 25 · Author: Fabien · FR / EN / DE
+**Version 1.1.0.7** · Farming Simulator 25 · Author: Fabien · FR / EN / DE
 
 ### What's new 1.0.3.6 to 1.0.3.9
 - Live VTP pressures: "Fr" above the tractor, "Re" below.
@@ -203,7 +203,7 @@ AutoSwitch is part of a global realistic pack: these mods are expected, at least
 
 ### Thanks
 
-Thanks to Paul for his analysis of the false slip on the Krone Big X 1180.
+- Paul: false slip on the Krone Big X 1180, multiplayer sync of slip and automatic 4x4 (Enhanced Vehicle).
 
 ## Licence / License
 

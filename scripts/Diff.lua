@@ -148,8 +148,28 @@ local function setDriveMode(vehicle, mode)
     if vd == nil or vd.want == nil or vd.want[3] == nil then return false end
     if vd.want[3] == mode then return true end
     vd.want[3] = mode
-    if vehicle.raiseDirtyFlags ~= nil and vehicle.vehicleDirtyFlag ~= nil then
-        ASCall(vehicle.raiseDirtyFlags, vehicle, vehicle.vehicleDirtyFlag)
+
+    -- Multijoueur : envoi par l'événement réseau d'Enhanced Vehicle, avec ses 16 valeurs
+    -- inchangées (seule want[3] bouge). Chaque mod a son propre environnement Lua : la
+    -- classe d'événement se lit dans celui d'Enhanced Vehicle (_G["FS25_EnhancedVehicle"]).
+    local evEnv = _G ~= nil and _G["FS25_EnhancedVehicle"] or nil
+    local evEvent = type(evEnv) == "table" and evEnv.FS25_EnhancedVehicle_Event or nil
+    local name = vehicle.getName ~= nil and vehicle:getName() or "?"
+    if evEvent ~= nil and type(evEvent.sendEvent) == "function" then
+        local w = vd.want
+        local ok = ASCall(evEvent.sendEvent, vehicle, w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8],
+            w[9], w[10], w[11], w[12], w[13], w[14], w[15], w[16])
+        if not ok then
+            print(string.format("[AS_Diff] %s : échec de l'événement Enhanced Vehicle (4x4 = %s)", name, tostring(mode)))
+            return false
+        end
+        dlog("%s : événement Enhanced Vehicle envoyé (4x4 = %s)", name, tostring(mode))
+    else
+        -- secours seulement si l'événement d'Enhanced Vehicle est introuvable
+        if vehicle.raiseDirtyFlags ~= nil and vehicle.vehicleDirtyFlag ~= nil then
+            ASCall(vehicle.raiseDirtyFlags, vehicle, vehicle.vehicleDirtyFlag)
+        end
+        dlog("%s : événement Enhanced Vehicle introuvable, drapeau de mise à jour (4x4 = %s)", name, tostring(mode))
     end
     return true
 end

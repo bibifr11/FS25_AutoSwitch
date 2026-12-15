@@ -30,7 +30,7 @@ AS_Fields.ROWS          = 14
 AS_Fields.PF_REFRESH_MS = 10000   -- (1.0.9.7) valeurs Precision Farming relues toutes les 10 s, fenêtre ouverte
 AS_Fields.PF_MIN_SAMPLED = 0.40  -- (1.1.0.0) part échantillonnée minimale pour afficher azote et pH
 AS_Fields.PF_GRID       = 12      -- (1.0.9.7) grille de 12 x 12 points autour du champ (gardés : ceux dans le champ)
-AS_Fields.DEBUG         = false   -- true : logs [AS_Champs] dans log.txt (privé : false en public)
+AS_Fields.DEBUG         = false  -- true : logs [AS_Champs] dans log.txt (privé : false en public)
 
 AS_Fields.records = {}            -- [fieldId] = { sow = {date, fruit}, fert = {date, n}, herb = {date} }
 AS_Fields.acc = {}                -- cumuls en cours [fieldId .. kind] = { m2, day, done }

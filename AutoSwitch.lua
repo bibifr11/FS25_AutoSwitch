@@ -109,6 +109,7 @@ local modDir = g_currentModDirectory or ""
 
 local FILES = {
     "scripts/Common.lua",
+    "scripts/SlipSync.lua",   -- patinage calculé par le serveur, envoyé aux clients (multijoueur)
     "scripts/KeyLock.lua",
     "scripts/Transmission.lua",
     "scripts/Arbiter.lua",
