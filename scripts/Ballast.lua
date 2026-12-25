@@ -5,9 +5,10 @@
 -- Calcul (outil levé, véhicule à l'arrêt), moments pris au pont arrière du tracteur :
 --   charge d'un outil sur son porteur : porté 3 points = toute sa masse à son centre de gravité ;
 --   semi-porté / traîné = part reprise à l'attelage (bras de levier attelage -> roues de l'outil)
---   règle travail   : porté = tracteur lesté sans outil à 45 % avant ; semi-porté 50 % et traîné 60 %
---                     avec la charge au crochet ; 30 % pour un 2 roues motrices
+--   règle travail   : porté = tracteur lesté sans outil à 45 % avant ; semi-porté 45 %, traîné 40 %
+--                     et benne / remorque 30 % avec la charge au crochet ; 30 % pour un 2 roues motrices
 --   règle transport : outil levé, au moins 30 % du poids sur l'avant (rouge sous 20 %)
+--   outil repliable : la masse conseillée garde la charge mesurée outil déplié (au travail)
 --   masse conseillée = la plus exigeante des deux, arrondie à 50 kg au-dessus
 
 local L = AS.L
@@ -21,12 +22,13 @@ AS_Ballast.POS_Y = nil
 AS_Ballast.DEF_X = 0.80          -- secours si le compteur est introuvable
 AS_Ballast.DEF_Y = 0.005
 AS_Ballast.UPDATE_MS = 500
-AS_Ballast.CIBLE = { porte = 0.45, semiPorte = 0.50, traine = 0.60, remorque = 0.50 }
+AS_Ballast.CIBLE = { porte = 0.45, semiPorte = 0.45, traine = 0.40, remorque = 0.30 }
 AS_Ballast.CIBLE_2RM = 0.30
 AS_Ballast.TRANSPORT = 0.30
 AS_Ballast.MINI_SECU = 0.20
 AS_Ballast.TOLERANCE_KG = 300
 AS_Ballast.RMS_MOD = "FS25_RealisticMechanicalSystems"
+AS_Ballast.workPart = setmetatable({}, { __mode = "k" })  -- outil repliable : part au crochet mesurée déplié
 AS_Ballast.state = { t = -10000 }
 AS_Ballast.dragging = false
 AS_Ballast.box = nil
@@ -35,7 +37,7 @@ AS_Ballast.box = nil
 -------------------------------------------------------------------------------
 -- Calcul pur (testé hors jeu)
 --   tr = { masse, zG, zAv, zAr, quatreRM }  (t, m dans le repère du tracteur)
---   charges = { { m, z, avant = bool } }      charges reprises par le tracteur
+--   charges = { { m, z, avant = bool, mTravail } }  charges reprises par le tracteur ; mTravail : outil déplié
 --   zLest   = centre de gravité de la masse avant ; typeOutil = porte / semiPorte / traine / nil
 -------------------------------------------------------------------------------
 function AS_Ballast.solve(tr, charges, zLest, typeOutil)
@@ -45,6 +47,7 @@ function AS_Ballast.solve(tr, charges, zLest, typeOutil)
     local av, tot = frontOf(tr.masse, tr.zG), tr.masse
     local avSeul, totSeul = av, tot                 -- tracteur seul
     local avArr, totArr = av, tot                   -- tracteur + outils arrière (sans masse avant)
+    local avTrav, totTrav = av, tot                 -- tracteur + outils arrière au travail (dépliés)
     local mAvant = 0
     for _, c in ipairs(charges) do
         local f = frontOf(c.m, c.z)
@@ -53,6 +56,8 @@ function AS_Ballast.solve(tr, charges, zLest, typeOutil)
             mAvant = mAvant + c.m
         else
             avArr, totArr = avArr + f, totArr + c.m
+            local mt = c.mTravail or c.m
+            avTrav, totTrav = avTrav + frontOf(mt, c.z), totTrav + mt
         end
     end
     local res = { total = tot, avant = av, arriere = tot - av, part = tot > 0 and av / tot or 0, actuelle = mAvant }
@@ -69,9 +74,9 @@ function AS_Ballast.solve(tr, charges, zLest, typeOutil)
     if typeOutil == "porte" then
         bTravail = lestPour(avSeul, totSeul, r)
     else
-        bTravail = lestPour(avArr, totArr, r)
+        bTravail = lestPour(avTrav, totTrav, r)
     end
-    local bTransport = lestPour(avArr, totArr, AS_Ballast.TRANSPORT)
+    local bTransport = lestPour(avTrav, totTrav, AS_Ballast.TRANSPORT)
     local b = math.max(bTravail, bTransport, 0)
     res.ideal = math.ceil(b * 1000 / 50 - 1e-6) * 50   -- kg
     res.regle = bTransport > bTravail and "transport" or "travail"
@@ -115,10 +120,12 @@ local function ownMass(v, ref)
     return m, mz
 end
 
+-- type d'attelage de l'outil ; true en second si l'outil a un 3e point
 local function jointTypeOf(obj)
-    if obj.getActiveInputAttacherJoint == nil then return nil end
+    if obj.getActiveInputAttacherJoint == nil then return nil, true end
     local ij = obj:getActiveInputAttacherJoint()
-    return ij ~= nil and ij.jointType or nil
+    if ij == nil then return nil, true end
+    return ij.jointType, ij.topReferenceNode ~= nil
 end
 
 local function isMounted(jt)
@@ -130,15 +137,27 @@ local function isSemiMounted(jt)
         and jt == AttacherJoints.JOINTTYPE_SEMIMOUNTED
 end
 
--- nœuds des roues de l'outil qui touchent le sol
+-- nœuds des roues de l'outil : celles qui touchent le sol, puis toutes
 local function groundWheels(obj)
-    local list = {}
+    local list, all = {}, {}
     for _, w in ipairs(wheelsOf(obj) or {}) do
         local node = w.repr or w.driveNode or w.node
         local onGround = w.physics == nil or w.physics.hasGroundContact ~= false
-        if node ~= nil and node ~= 0 and onGround then list[#list + 1] = node end
+        if node ~= nil and node ~= 0 then
+            all[#all + 1] = node
+            if onGround then list[#list + 1] = node end
+        end
     end
-    return list
+    return list, all
+end
+
+-- outil repliable : true déplié, false replié (ou en mouvement), nil pas repliable
+local function isUnfolded(obj)
+    local spec = obj.spec_foldable
+    if spec == nil or not spec.hasFoldingParts or obj.getIsUnfolded == nil then return nil end
+    local ok, unfolded = ASCall(obj.getIsUnfolded, obj)
+    if not ok then return nil end
+    return unfolded == true
 end
 
 local function isLowered(obj)
@@ -149,20 +168,24 @@ end
 
 local bodyLoad
 
--- charge (t) qu'un outil met sur son porteur et sa position z ; masse totale de la branche
+-- charge (t) qu'un outil met sur son porteur et sa position z ; masse totale de la branche ;
+-- type d'outil ; charge au travail (outil déplié)
 local function transferred(parent, impl, ref, depth)
     local obj = impl.object
     local m, mz, mAll = bodyLoad(obj, ref, depth + 1)
     if m <= 0 then return 0, 0, mAll end
     local zG = mz / m
-    local jt = jointTypeOf(obj)
+    local jt, hasTop = jointTypeOf(obj)
     -- roues de l'outil posées au sol ; un outil porté baissé (au travail) est compté levé
-    local ground = groundWheels(obj)
-    if #ground == 0 or (isMounted(jt) and isLowered(obj)) then
+    local ground, all = groundWheels(obj)
+    -- bras de relevage sans 3e point et sur ses roues (rouleau, semoir traîné) : traîné, même baissé
+    local pulled = #all > 0 and not (isMounted(jt) and hasTop)
+    if pulled and #ground == 0 then ground = all end
+    if not pulled and (#ground == 0 or (isMounted(jt) and isLowered(obj))) then
         return m, zG, mAll, "porte"                -- porté (outil levé) ou sans roues au sol
     end
     local kind = isSemiMounted(jt) and "semiPorte" or "traine"
-    if obj.spec_trailer ~= nil then kind = "remorque" end   -- benne / plateau : pas d'effort de traction au sol
+    if obj.spec_trailer ~= nil and not (isMounted(jt) and not hasTop) then kind = "remorque" end   -- benne / plateau : pas d'effort de traction au sol
     local zH = zG
     local jd = parent.getAttacherJointByJointDescIndex ~= nil and parent:getAttacherJointByJointDescIndex(impl.jointDescIndex) or nil
     if jd ~= nil and jd.jointTransform ~= nil then zH = zIn(ref, jd.jointTransform) end
@@ -172,7 +195,15 @@ local function transferred(parent, impl, ref, depth)
     local bras = zW - zH
     if math.abs(bras) < 0.05 then return 0, zH, mAll, kind end
     local part = shClamp((zW - zG) / bras, 0, 1)
-    return m * part, zH, mAll, kind
+    -- outil repliable : roues des ailes en l'air une fois replié, la charge au travail est celle mesurée déplié
+    local partTravail = part
+    local unfolded = isUnfolded(obj)
+    if unfolded == true then
+        AS_Ballast.workPart[obj] = part
+    elseif unfolded == false then
+        partTravail = AS_Ballast.workPart[obj] or part
+    end
+    return m * part, zH, mAll, kind, m * partTravail
 end
 
 -- masse portée par la caisse d'un véhicule : la sienne + ce que ses outils lui mettent dessus
@@ -224,7 +255,7 @@ function AS_Ballast:compute(v)
     for _, impl in ipairs(v.getAttachedImplements ~= nil and v:getAttachedImplements() or {}) do
         local obj = impl.object
         if obj ~= nil then
-            local cm, cz, ca, kind = transferred(v, impl, ref, 0)
+            local cm, cz, ca, kind, ct = transferred(v, impl, ref, 0)
             total = total + ca
             -- avant / arrière selon le point d'attelage (chargeur frontal compris à l'avant)
             local avant = cz > zAv
@@ -232,7 +263,7 @@ function AS_Ballast:compute(v)
             if jd ~= nil and jd.jointTransform ~= nil then
                 avant = zIn(ref, jd.jointTransform) > (zAv + zAr) * 0.5
             end
-            charges[#charges + 1] = { m = cm, z = cz, avant = avant }
+            charges[#charges + 1] = { m = cm, z = cz, avant = avant, mTravail = ct }
             if avant then
                 mFront, mzFront = mFront + cm, mzFront + cm * cz
             elseif ca > mOutil then
